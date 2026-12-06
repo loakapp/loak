@@ -1,6 +1,8 @@
 package eu.depau.loak.ui.screens.backup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import eu.depau.loak.domain.manager.PermissionManager
 
 /** A camera that reads one QR code; every platform decodes on the device, nothing is uploaded. */
 internal interface BackupQrScanner {
@@ -10,6 +12,15 @@ internal interface BackupQrScanner {
 	 * it is never treated as a link, and never opened.
 	 */
 	suspend fun scan(): String?
+
+	/**
+	 * What the camera sees while [scan] runs, drawn by the scan screen; null where the scanner
+	 * shows the camera over the app itself.
+	 */
+	val preview: (@Composable (Modifier) -> Unit)? get() = null
+
+	/** Where the user lets Lo'ak use the camera after refusing it; null where there's nowhere to send them. */
+	fun settings(permissions: PermissionManager): (() -> Unit)? = permissions::openPermissionsSettings
 }
 
 /**

@@ -5,6 +5,8 @@
 .konan-home
 
 **/build/
+# cargo runs in a native crate (loakDesktop/native/*); Gradle builds them elsewhere
+/loakDesktop/native/*/target/
 **/release/
 **/debug/
 /captures

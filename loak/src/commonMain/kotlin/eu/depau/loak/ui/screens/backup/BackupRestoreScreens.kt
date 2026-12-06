@@ -383,6 +383,7 @@ fun BackupScanScreen() {
 				)
 			}
 		}
+		if (state == ScanState.Scanning) scanner?.preview?.invoke(Modifier.weight(1f).fillMaxWidth())
 		Text(
 			stringResource(Res.string.info_backup_scan),
 			style = MaterialTheme.typography.bodyLarge,
@@ -400,7 +401,7 @@ fun BackupScanScreen() {
 				)
 				ScanActions(
 					onRetry = { attempt++ },
-					onOpenSettings = koinInject<PermissionManager>()::openPermissionsSettings
+					onOpenSettings = scanner?.settings(koinInject<PermissionManager>())
 				)
 			}
 			ScanState.Invalid -> BackupBanner(
@@ -429,15 +430,17 @@ fun BackupScanScreen() {
 	}
 }
 
-/** What to do about a camera that can't be used: try again, or let the user allow it. */
+/** What to do about a camera that can't be used: try again, or let the user allow it where they can. */
 @Composable
-private fun ScanActions(onRetry: () -> Unit, onOpenSettings: () -> Unit) {
+private fun ScanActions(onRetry: () -> Unit, onOpenSettings: (() -> Unit)?) {
 	Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 		TextButton(onClick = onRetry) {
 			Text(stringResource(Res.string.action_backup_try_again), color = MaterialTheme.colorScheme.inverseOnSurface)
 		}
-		TextButton(onClick = onOpenSettings) {
-			Text(stringResource(Res.string.action_open_settings), color = MaterialTheme.colorScheme.inverseOnSurface)
+		if (onOpenSettings != null) {
+			TextButton(onClick = onOpenSettings) {
+				Text(stringResource(Res.string.action_open_settings), color = MaterialTheme.colorScheme.inverseOnSurface)
+			}
 		}
 	}
 }

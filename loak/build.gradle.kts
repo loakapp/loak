@@ -279,6 +279,8 @@ kotlin {
 				implementation(libs.nucleus.application)
 				implementation(libs.filekit.dialogs)
 				implementation(libs.jna)
+				// decodes the backup QR in the webcam's frames (loak_camera, loakDesktop/native/camera)
+				implementation(libs.zxing.core)
 				// JVM HttpClient engine so the startup graph (AudioMuse et al.) can
 				// be exercised by desktopTest without Android's OkHttp.
 				implementation(libs.ktor.client.okhttp)

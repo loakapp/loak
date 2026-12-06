@@ -135,6 +135,15 @@ swapNucleusNatives(
 	"desktopTestRuntimeClasspath",
 )
 
+// the webcam the backup QR scanner reads (native/camera, loaded through JNA): built on first
+// use like the Nucleus natives, into the JNA folder for this platform on the app's classpath
+val loakCamera by tasks.registering(BuildNative::class) {
+	crate = layout.projectDirectory.dir("native/camera")
+	library = "loak_camera"
+	outputDir = layout.buildDirectory.dir("nucleus-natives/camera")
+}
+kotlin.sourceSets.named("desktopMain") { resources.srcDir(loakCamera) }
+
 nucleus.application {
 	mainClass = "eu.depau.loak.desktopapp.MainKt"
 	jvmArgs("-Dnucleus.app.version=$loakVersion")
@@ -196,6 +205,13 @@ nucleus.application {
 			// Stable uses the layered Icon Composer asset on macOS 26+; preview uses its ICNS.
 			iconFile.set(project.file(if (iconSuffix.isEmpty()) "icons/macos/AppIcon.icns" else "icons/macos/AppIconPreview.icns"))
 			if (iconSuffix.isEmpty()) layeredIconDir.set(rootProject.layout.projectDirectory.dir("iosApp/iosApp/AppIcon.icon"))
+			// without it macOS kills the app the moment the backup QR scanner opens the camera
+			infoPlist {
+				extraKeysRawXml = """
+					<key>NSCameraUsageDescription</key>
+					<string>Lo'ak uses the camera to scan the QR code of a backup from another device.</string>
+				""".trimIndent()
+			}
 		}
 	}
 }

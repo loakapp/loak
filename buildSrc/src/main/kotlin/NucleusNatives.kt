@@ -16,6 +16,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -30,16 +31,17 @@ import javax.inject.Inject
 
 /**
  * The machine the build runs on, named the way Nucleus' jars name their native folders
- * (`nucleus/native/<nucleus>/`) and the way Rust names its targets. Desktop packages are
+ * (`nucleus/native/<nucleus>/`), the way Rust names its targets and the way JNA names the
+ * classpath folders it loads libraries from (`<jna>/`). Desktop packages are
  * built per host, so the host is the only platform a native gets built for.
  */
-enum class HostPlatform(val nucleus: String, val rustTarget: String) {
-	LinuxX64("linux-x64", "x86_64-unknown-linux-gnu"),
-	LinuxArm64("linux-aarch64", "aarch64-unknown-linux-gnu"),
-	MacX64("darwin-x64", "x86_64-apple-darwin"),
-	MacArm64("darwin-aarch64", "aarch64-apple-darwin"),
-	WindowsX64("win32-x64", "x86_64-pc-windows-msvc"),
-	WindowsArm64("win32-aarch64", "aarch64-pc-windows-msvc");
+enum class HostPlatform(val nucleus: String, val rustTarget: String, val jna: String) {
+	LinuxX64("linux-x64", "x86_64-unknown-linux-gnu", "linux-x86-64"),
+	LinuxArm64("linux-aarch64", "aarch64-unknown-linux-gnu", "linux-aarch64"),
+	MacX64("darwin-x64", "x86_64-apple-darwin", "darwin-x86-64"),
+	MacArm64("darwin-aarch64", "aarch64-apple-darwin", "darwin-aarch64"),
+	WindowsX64("win32-x64", "x86_64-pc-windows-msvc", "win32-x86-64"),
+	WindowsArm64("win32-aarch64", "aarch64-pc-windows-msvc", "win32-aarch64");
 
 	val isLinux get() = this == LinuxX64 || this == LinuxArm64
 
@@ -75,30 +77,15 @@ class GitSource(
 )
 
 /**
- * Builds the Rust crate in [source] into a native library for this machine, at
- * `<outputDir>/<platform>/<library file>`: [swapNucleusNatives] puts it in Nucleus' jar in
- * place of the one Nucleus ships. A patch that no longer applies fails the build: the upstream
- * moved and the patch needs redoing (or dropping, once the upstream ships the change).
+ * A Rust `cdylib` built with cargo for this machine, at `<outputDir>/<folder>/<library file>`.
  */
-@CacheableTask
-abstract class BuildPatchedNative @Inject constructor(
+abstract class CargoLibrary(
 	private val exec: ExecOperations,
 	private val fs: FileSystemOperations,
 ) : DefaultTask() {
-	@get:Nested
-	abstract val source: Property<GitSource>
-
 	/** The crate's `cdylib` name, e.g. `nucleus_rodio`. */
 	@get:Input
 	abstract val library: Property<String>
-
-	/**
-	 * crates.io dependencies of the crate built from patched sources instead, by crate name.
-	 * The version checked out must still be the one the crate's Cargo.lock asks for, or Cargo
-	 * would leave the patched source out; the build fails then.
-	 */
-	@get:Nested
-	abstract val patchedCrates: MapProperty<String, GitSource>
 
 	@get:Input
 	val platform = HostPlatform.current.name
@@ -116,38 +103,74 @@ abstract class BuildPatchedNative @Inject constructor(
 		}
 	}
 
+	@get:Internal
+	protected val host get() = HostPlatform.valueOf(platform)
+
+	/** Builds the crate at [manifest] ([test]ing it first), then installs the library into [folder]. */
+	protected fun build(
+		manifest: File,
+		targetDir: File,
+		folder: String,
+		overrides: List<String> = emptyList(),
+		test: Boolean = true,
+	) {
+		val args = listOf("--manifest-path", manifest.path, "--target-dir", targetDir.path) + overrides
+		if (test) run("cargo", "test", "--lib", *args.toTypedArray())
+		run("cargo", "build", "--release", "--target", host.rustTarget, *args.toTypedArray())
+		fs.delete { delete(outputDir) }
+		fs.copy {
+			from(File(targetDir, "${host.rustTarget}/release/${host.libraryFile(library.get())}"))
+			into(outputDir.dir(folder))
+		}
+	}
+
+	protected fun run(vararg command: String) {
+		exec.exec { commandLine(*command) }
+	}
+}
+
+/**
+ * Builds the Rust crate in [source] into a native library for this machine, at
+ * `<outputDir>/<platform>/<library file>`: [swapNucleusNatives] puts it in Nucleus' jar in
+ * place of the one Nucleus ships. A patch that no longer applies fails the build: the upstream
+ * moved and the patch needs redoing (or dropping, once the upstream ships the change).
+ */
+@CacheableTask
+abstract class BuildPatchedNative @Inject constructor(
+	exec: ExecOperations,
+	private val fs: FileSystemOperations,
+) : CargoLibrary(exec, fs) {
+	@get:Nested
+	abstract val source: Property<GitSource>
+
+	/**
+	 * crates.io dependencies of the crate built from patched sources instead, by crate name.
+	 * The version checked out must still be the one the crate's Cargo.lock asks for, or Cargo
+	 * would leave the patched source out; the build fails then.
+	 */
+	@get:Nested
+	abstract val patchedCrates: MapProperty<String, GitSource>
+
 	@TaskAction
 	fun build() {
-		val host = HostPlatform.valueOf(platform)
 		val work = temporaryDir
 		fs.delete { delete(work) }
 		try {
 			val crate = checkout(source.get(), File(work, "crate"))
 			val overrides = patchedCrates.get().flatMap { (name, dependency) ->
 				val dir = checkout(dependency, File(work, name))
-				if (dependency.tests) test(dir, work)
+				if (dependency.tests) {
+					run("cargo", "test", "--lib", "--manifest-path", File(dir, "Cargo.toml").path, "--target-dir", File(work, "target").path)
+				}
 				// a TOML literal string: Windows' command line drops the double quotes of a basic one
 				listOf("--config", "patch.crates-io.$name.path='${dir.invariantSeparatorsPath}'")
 			}
-			if (source.get().tests) test(crate, work, overrides)
-			run(
-				"cargo", "build", "--release",
-				"--manifest-path", File(crate, "Cargo.toml").path,
-				"--target", host.rustTarget,
-				"--target-dir", File(work, "target").path,
-				*overrides.toTypedArray(),
-			)
+			build(File(crate, "Cargo.toml"), File(work, "target"), host.nucleus, overrides, source.get().tests)
 			for (name in patchedCrates.get().keys) {
 				check(isPathDependency(File(crate, "Cargo.lock"), name)) {
 					"Cargo left the patched $name out: ${source.get().repository} no longer " +
 						"uses the version patched, redo the patch on the version it does use"
 				}
-			}
-			val file = host.libraryFile(library.get())
-			fs.delete { delete(outputDir) }
-			fs.copy {
-				from(File(work, "target/${host.rustTarget}/release/$file"))
-				into(outputDir.dir(host.nucleus))
 			}
 		} finally {
 			fs.delete { delete(work) }
@@ -169,24 +192,35 @@ abstract class BuildPatchedNative @Inject constructor(
 		return File(dir, source.path)
 	}
 
-	private fun test(crate: File, work: File, overrides: List<String> = emptyList()) {
-		run(
-			"cargo", "test", "--lib",
-			"--manifest-path", File(crate, "Cargo.toml").path,
-			"--target-dir", File(work, "target").path,
-			*overrides.toTypedArray(),
-		)
-	}
-
-	private fun run(vararg command: String) {
-		exec.exec { commandLine(*command) }
-	}
-
 	/** Whether [lockfile] takes [crate] from a path (a `[patch]`) rather than a registry. */
 	private fun isPathDependency(lockfile: File, crate: String): Boolean =
 		lockfile.readText().split("[[package]]").any { block ->
 			block.contains("name = \"$crate\"\n") && !block.contains("source = ")
 		}
+}
+
+/**
+ * Builds Lo'ak's own Rust crate in [crate] into `<outputDir>/<jna platform>/<library file>`,
+ * the classpath folder JNA's `Native.load` looks in: add [outputDir] to a source set's resources.
+ */
+@CacheableTask
+abstract class BuildNative @Inject constructor(
+	exec: ExecOperations,
+	fs: FileSystemOperations,
+) : CargoLibrary(exec, fs) {
+	@get:Internal
+	abstract val crate: DirectoryProperty
+
+	/** The crate's sources; a `target/` left by a local cargo run is not one. */
+	@get:InputFiles
+	@get:PathSensitive(PathSensitivity.RELATIVE)
+	val sources = project.files(crate.map { it.asFileTree.matching { exclude("target/**") } })
+
+	@TaskAction
+	fun build() {
+		// kept between builds: cargo rebuilds only what changed
+		build(crate.file("Cargo.toml").get().asFile, File(temporaryDir, "target"), host.jna)
+	}
 }
 
 /**

@@ -126,6 +126,9 @@ class PreferenceManager(
 	/** Ask AI for a playlist (when AudioMuse-AI has an AI service). */
 	var audioMuseAskAi by preference(true)
 
+	/** Instant mixes from AudioMuse-AI directly; off, the music server's getSimilarSongs picks them. */
+	var audioMuseMixes by preference(true)
+
 	/** Smart playlist tools (create, edit, rules) on servers that support them. */
 	var smartPlaylistsEnabled by preference(true)
 

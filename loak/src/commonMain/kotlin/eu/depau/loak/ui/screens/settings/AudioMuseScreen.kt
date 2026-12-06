@@ -112,8 +112,8 @@ fun AudioMuseSettingsScreen() {
 		}
 
 		val toggles = when {
-			info?.canAsk == true -> 4
-			info != null -> 3
+			info?.canAsk == true -> 5
+			info != null -> 4
 			else -> 1
 		}
 		SettingsGroup(title = { Text(stringResource(Res.string.title_in_loak)) }) {
@@ -139,6 +139,13 @@ fun AudioMuseSettingsScreen() {
 					onCheckedChange = { preferenceManager.audioMuseDescribe = it },
 					shapes = SegmentedListItemDefaults.segmentedShapes(index = 2, count = toggles)
 				)
+				SettingsToggleItem(
+					content = { Text(stringResource(Res.string.option_audiomuse_mixes)) },
+					supportingContent = { Text(stringResource(Res.string.subtitle_audiomuse_mixes)) },
+					checked = preferenceManager.audioMuseMixes,
+					onCheckedChange = { preferenceManager.audioMuseMixes = it },
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 3, count = toggles)
+				)
 			}
 			info?.takeIf { it.canAsk }?.let { info ->
 				SettingsToggleItem(
@@ -146,7 +153,7 @@ fun AudioMuseSettingsScreen() {
 					supportingContent = { Text(stringResource(Res.string.subtitle_audiomuse_ask, info.aiProviderName)) },
 					checked = preferenceManager.audioMuseAskAi,
 					onCheckedChange = { preferenceManager.audioMuseAskAi = it },
-					shapes = SegmentedListItemDefaults.segmentedShapes(index = 3, count = toggles)
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 4, count = toggles)
 				)
 			}
 		}

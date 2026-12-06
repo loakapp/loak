@@ -5,6 +5,7 @@ import eu.depau.loak.data.database.mappers.toDomainModel
 import eu.depau.loak.domain.manager.AudioMuseException
 import eu.depau.loak.domain.manager.AudioMuseManager
 import eu.depau.loak.domain.manager.AudioMuseRadio
+import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.models.DomainSong
 import eu.depau.loak.generated.resources.Res
@@ -79,7 +80,8 @@ class AudioMuseRepository(
 	private val audioMuse: AudioMuseManager,
 	private val sessionManager: SessionManager,
 	private val songDao: SongDao,
-	private val dbRepository: DbRepository
+	private val dbRepository: DbRepository,
+	private val preferenceManager: PreferenceManager
 ) {
 	/** Songs in [ids]' order; ones the local library doesn't have (yet) are left out. */
 	suspend fun songs(ids: List<String>): List<DomainSong> = withContext(IoDispatcher) {
@@ -192,11 +194,11 @@ class AudioMuseRepository(
 	/**
 	 * Songs that sound like a song, album or artist ([id]), closest first: similar tracks for a
 	 * song, an alchemy of its songs for an album, of the artist otherwise. Null when AudioMuse-AI
-	 * isn't connected, can't be reached (CORS on web too) or can't tell (a song it hasn't
-	 * analysed): the music server is asked instead.
+	 * isn't connected, the user would rather the music server picked, AudioMuse-AI can't be reached
+	 * (CORS on web too) or can't tell (a song it hasn't analysed): the music server is asked instead.
 	 */
 	suspend fun similarSongs(id: String, count: Int): List<DomainSong>? {
-		if (!audioMuse.isConfigured) return null
+		if (!audioMuse.isConfigured || !preferenceManager.audioMuseMixes) return null
 		return try {
 			if (songDao.getSongById(id) != null) return songs(audioMuse.getJson("api/similar_tracks") {
 				parameter("item_id", id)

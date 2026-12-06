@@ -670,6 +670,8 @@
 	<string name="subtitle_audiomuse_home">Sonic Fingerprint, Album of the Week, your radios and the AI clusters</string>
 	<string name="option_audiomuse_describe">Describe a mix</string>
 	<string name="subtitle_audiomuse_describe">Search by sound and by lyrics, with AudioMuse-AI's own models</string>
+	<string name="option_audiomuse_mixes">Instant mixes from AudioMuse-AI</string>
+	<string name="subtitle_audiomuse_mixes">Ask AudioMuse-AI for similar songs directly, usually much faster. Off: the music server picks them</string>
 	<string name="option_audiomuse_ask">Ask AI for a playlist</string>
 	<string name="subtitle_audiomuse_ask">Uses the AI service set up in AudioMuse-AI (%1$s); each request may cost its owner money</string>
 	<string name="title_make_something_new">Make something new</string>

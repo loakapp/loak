@@ -364,6 +364,7 @@ internal val INTEGRATION_SETTINGS: List<BackupSetting> = listOf(
 	boolSetting("audioMuseHome", { it.audioMuseHome }, { p, v -> p.audioMuseHome = v }),
 	boolSetting("audioMuseDescribe", { it.audioMuseDescribe }, { p, v -> p.audioMuseDescribe = v }),
 	boolSetting("audioMuseAskAi", { it.audioMuseAskAi }, { p, v -> p.audioMuseAskAi = v }),
+	boolSetting("audioMuseMixes", { it.audioMuseMixes }, { p, v -> p.audioMuseMixes = v }),
 	textSetting("audioMuseUrl", { it.audioMuseUrl }, { p, v -> p.audioMuseUrl = v }),
 	textSetting("audioMuseUsername", { it.audioMuseUsername }, { p, v -> p.audioMuseUsername = v }),
 	textSetting("audioMusePassword", { it.audioMusePassword }, { p, v -> p.audioMusePassword = v }),

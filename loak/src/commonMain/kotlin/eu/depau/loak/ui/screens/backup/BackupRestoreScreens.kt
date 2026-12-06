@@ -127,6 +127,7 @@ import eu.depau.loak.ui.screens.settings.components.SettingsGroup
 import eu.depau.loak.ui.screens.settings.components.SettingsNavItem
 import eu.depau.loak.ui.screens.setup.WizardButton
 import eu.depau.loak.ui.screens.setup.WizardScaffold
+import eu.depau.loak.util.Logger
 import eu.depau.loak.util.instanceHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -169,7 +170,9 @@ private fun rememberChooseBackupFile(
 				files.open()
 			} catch (e: CancellationException) {
 				throw e
-			} catch (_: Throwable) {
+			} catch (e: Throwable) {
+				// a BackupFileException is the file's fault; anything else is the chooser's
+				if (e !is BackupFileException) Logger.e("BackupRestore", "File chooser failed", e)
 				onError(FileError.Unreadable)
 				null
 			} ?: return@launch

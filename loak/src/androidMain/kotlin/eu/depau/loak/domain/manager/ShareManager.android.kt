@@ -12,46 +12,42 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import eu.depau.loak.ui.util.encodeToPng
 import java.io.File
-import java.io.FileOutputStream
 
 actual class ShareManager(
 	private val context: Context
 ) {
 	private val dispatcher = Dispatchers.IO
 
+	actual fun canShareFile(fileName: String, mimeType: String) = true
+
 	actual suspend fun shareImage(bitmap: ImageBitmap, fileName: String) {
-		val androidBitmap = bitmap.asAndroidBitmap()
+		shareFile(fileName, withContext(dispatcher) { bitmap.encodeToPng() }, "image/png")
+	}
 
-		val imageFolder = File(context.cacheDir, "shared_images")
-		imageFolder.mkdirs()
-		val file = File(imageFolder, fileName)
-
-		try {
-			withContext(dispatcher) {
-				FileOutputStream(file).use { out ->
-					androidBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-				}
-			}
-		} catch (e: Exception) {
-			e.printStackTrace()
-			return
+	/**
+	 * Through the app's FileProvider, from the cache: the chooser gives no word on whether the
+	 * user went through with it, so this is true once it's shown.
+	 */
+	actual suspend fun shareFile(fileName: String, bytes: ByteArray, mimeType: String): Boolean {
+		val file = withContext(dispatcher) {
+			// one shared file at a time: the previous one (maybe a backup) goes as the next is shared
+			val folder = File(context.cacheDir, "shared")
+			folder.deleteRecursively()
+			folder.mkdirs()
+			File(folder, fileName).apply { writeBytes(bytes) }
 		}
-
-		val contentUri = FileProvider.getUriForFile(
-			context,
-			"${context.packageName}.fileprovider",
-			file
-		)
-
+		val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 		val intent = Intent(Intent.ACTION_SEND).apply {
-			type = "image/png"
+			type = mimeType
 			putExtra(Intent.EXTRA_STREAM, contentUri)
 			addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 		}
-		val chooser = Intent.createChooser(intent, "Share Image")
+		val chooser = Intent.createChooser(intent, null)
 		chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 		context.startActivity(chooser)
+		return true
 	}
 
 	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String): Boolean {

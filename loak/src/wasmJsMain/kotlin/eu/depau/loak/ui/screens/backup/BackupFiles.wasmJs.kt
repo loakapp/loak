@@ -5,26 +5,17 @@ package eu.depau.loak.ui.screens.backup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import eu.depau.loak.domain.backup.BackupFormat
+import eu.depau.loak.util.downloadFile
 import kotlinx.browser.document
-import kotlinx.browser.window
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.toByteArray
-import org.khronos.webgl.toInt8Array
-import org.w3c.dom.HTMLAnchorElement
 import org.w3c.dom.HTMLInputElement
-import org.w3c.dom.url.URL
-import org.w3c.files.Blob
-import org.w3c.files.BlobPropertyBag
 import org.w3c.files.File
 import org.w3c.files.FileReader
-import kotlin.js.JsAny
-import kotlin.js.JsArray
-
-private fun <T : JsAny?> jsArray(): JsArray<T> = JsArray()
 
 @Composable
 internal actual fun rememberBackupFiles(): BackupFiles = remember { WasmBackupFiles() }
@@ -56,19 +47,7 @@ private class WasmBackupFiles : BackupFiles {
 	}
 
 	override suspend fun save(fileName: String, bytes: ByteArray): Boolean = gate.withLock {
-		val parts: JsArray<JsAny?> = jsArray()
-		parts[0] = bytes.toInt8Array()
-		val blob = Blob(parts, BlobPropertyBag(type = "application/octet-stream"))
-		val url = URL.createObjectURL(blob)
-		val anchor = document.createElement("a") as HTMLAnchorElement
-		anchor.href = url
-		anchor.download = fileName.substringAfterLast('/')
-		anchor.style.display = "none"
-		document.body?.appendChild(anchor)
-		anchor.click()
-		anchor.remove()
-		// revoking at once can race the download; a moment later is safe
-		window.setTimeout({ URL.revokeObjectURL(url); null }, 1000)
+		downloadFile(fileName, bytes, BACKUP_MIME_TYPE)
 		true
 	}
 

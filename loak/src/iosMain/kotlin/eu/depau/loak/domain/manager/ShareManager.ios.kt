@@ -1,15 +1,13 @@
 package eu.depau.loak.domain.manager
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asSkiaBitmap
+import eu.depau.loak.ui.util.encodeToPng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
@@ -24,11 +22,11 @@ import platform.UIKit.popoverPresentationController
 import kotlin.coroutines.resume
 
 actual class ShareManager {
+	actual fun canShareFile(fileName: String, mimeType: String) = true
+
 	/** As a PNG file: UIImage can't take Skia's raw pixels. */
 	actual suspend fun shareImage(bitmap: ImageBitmap, fileName: String) {
-		val png = Image.makeFromBitmap(bitmap.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)
-			?: error("couldn't encode the image")
-		shareFile(fileName, png.bytes, "image/png")
+		shareFile(fileName, bitmap.encodeToPng(), "image/png")
 	}
 
 	/** The share sheet has "Save Image" and "Save to Files". */
@@ -41,7 +39,7 @@ actual class ShareManager {
 	 * From a temporary file in a folder of its own, so the receiver sees [fileName] whatever
 	 * other shares are pending; deleted once the sheet closes.
 	 */
-	private suspend fun shareFile(fileName: String, bytes: ByteArray, mimeType: String): Boolean {
+	actual suspend fun shareFile(fileName: String, bytes: ByteArray, mimeType: String): Boolean {
 		val folder = Path(NSTemporaryDirectory(), NSUUID().UUIDString)
 		val file = Path(folder, fileName)
 		try {

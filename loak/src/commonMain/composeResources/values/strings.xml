@@ -1470,6 +1470,7 @@
 	<string name="info_backup_password_unprotected">Without a password, anyone with this file can read your sign-ins.</string>
 	<string name="action_backup_save_file_button">Save file</string>
 	<string name="error_backup_save_failed">Couldn't save the file. Try again, or pick another place for it.</string>
+	<string name="error_backup_share_failed">Couldn't share the file. Try again, or save it instead.</string>
 	<string name="error_backup_prepare_failed">Couldn't read your setup to back up. Try again, or save a backup file instead.</string>
 	<string name="label_backup_working">Working…</string>
 

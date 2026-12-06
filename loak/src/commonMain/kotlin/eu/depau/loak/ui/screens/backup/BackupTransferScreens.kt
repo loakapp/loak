@@ -29,6 +29,8 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +64,9 @@ import eu.depau.loak.generated.resources.action_cancel
 import eu.depau.loak.generated.resources.action_hide_password
 import eu.depau.loak.generated.resources.action_show_password
 import eu.depau.loak.generated.resources.error_backup_save_failed
+import eu.depau.loak.generated.resources.error_backup_share_failed
+import eu.depau.loak.generated.resources.action_share
+import eu.depau.loak.domain.manager.ShareManager
 import eu.depau.loak.generated.resources.error_backup_prepare_failed
 import eu.depau.loak.generated.resources.info_backup_never_included
 import eu.depau.loak.generated.resources.info_backup_password_unprotected
@@ -378,23 +383,27 @@ fun BackupQrScreen() {
 	if (sheetOpen) SaveBackupFileSheet(onDismiss = { sheetOpen = false })
 }
 
+/** Where the sheet hands the file: a place the user picks, or the share sheet. */
+private enum class BackupDelivery { Save, Share }
+
 /**
- * Save what Create has selected as a file, with an optional password. Dismissing the
- * chooser is not a failure: the sheet just stays open.
+ * Save what Create has selected as a file, with an optional password, or share it where the
+ * platform can. Dismissing the chooser or the share sheet is not a failure: the sheet just stays
+ * open.
  */
 @Composable
 private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 	val session = koinInject<BackupSession>()
 	val manager = koinInject<BackupManager>()
+	val shareManager = koinInject<ShareManager>()
 	val files = rememberBackupFiles()
 	val scope = rememberCoroutineScope()
 	val parts = session.createParts
 	val summary = BackupPart.entries.filter { it in parts }.map { it.title() }
 	val password = remember { TextFieldState() }
 	var passwordShown by remember { mutableStateOf(false) }
-	var saving by remember { mutableStateOf(false) }
-	var failed by remember { mutableStateOf(false) }
-	val saveFailed = stringResource(Res.string.error_backup_save_failed)
+	var working by remember { mutableStateOf<BackupDelivery?>(null) }
+	var failed by remember { mutableStateOf<BackupDelivery?>(null) }
 	// a password protects the file, so say what the file holds without one
 	val signIns by produceState(false, parts) {
 		value = manager.snapshot(parts.intersect(setOf(BackupPart.SERVER, BackupPart.INTEGRATIONS))).hasSignIns
@@ -403,9 +412,34 @@ private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 		val date = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 		"loak-backup-$date.loakbackup"
 	}
+	val canShare = remember(fileName) { shareManager.canShareFile(fileName, BACKUP_MIME_TYPE) }
+	val deliver = { how: BackupDelivery ->
+		scope.launch {
+			working = how
+			failed = null
+			try {
+				val snapshot = manager.snapshot(parts)
+				val passphrase = password.text.toString()
+				val bytes = withContext(Dispatchers.Default) {
+					BackupFormat.encode(snapshot, passphrase)
+				}
+				// false: the user chose nothing to save to, or closed the share sheet
+				val done = when (how) {
+					BackupDelivery.Save -> files.save(fileName, bytes)
+					BackupDelivery.Share -> shareManager.shareFile(fileName, bytes, BACKUP_MIME_TYPE)
+				}
+				if (done) onDismiss() else working = null
+			} catch (e: CancellationException) {
+				throw e
+			} catch (_: Throwable) {
+				failed = how
+				working = null
+			}
+		}
+	}
 
 	ModalBottomSheet(
-		onDismissRequest = { if (!saving) onDismiss() },
+		onDismissRequest = { if (working == null) onDismiss() },
 		sheetTitle = stringResource(Res.string.title_backup_save_file)
 	) {
 		Column(
@@ -456,45 +490,37 @@ private fun SaveBackupFileSheet(onDismiss: () -> Unit) {
 				supportingText = if (signIns && password.text.isEmpty()) {
 					{ Text(stringResource(Res.string.info_backup_password_unprotected)) }
 				} else null,
-				enabled = !saving
+				enabled = working == null
 			)
-			if (failed) {
+			failed?.let {
 				BackupBanner(
-					text = saveFailed,
+					text = stringResource(
+						if (it == BackupDelivery.Share) Res.string.error_backup_share_failed
+						else Res.string.error_backup_save_failed
+					),
 					tone = BackupBannerTone.Error,
 					icon = Icons.Outlined.Warning
 				)
 			}
-			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-				TextButton(onClick = onDismiss, enabled = !saving) {
+			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+				TextButton(onClick = onDismiss, enabled = working == null) {
 					Text(stringResource(Res.string.action_cancel))
 				}
-				Button(
-					enabled = !saving,
-					onClick = {
-						scope.launch {
-							saving = true
-							failed = false
-							try {
-								val snapshot = manager.snapshot(parts)
-								val passphrase = password.text.toString()
-								val bytes = withContext(Dispatchers.Default) {
-									BackupFormat.encode(snapshot, passphrase)
-								}
-								// false: the user chose nothing to save to
-								if (files.save(fileName, bytes)) onDismiss() else saving = false
-							} catch (e: CancellationException) {
-								throw e
-							} catch (_: Throwable) {
-								failed = true
-								saving = false
-							}
-						}
+				if (canShare) {
+					Spacer(Modifier.weight(1f))
+					OutlinedButton(enabled = working == null, onClick = { deliver(BackupDelivery.Share) }) {
+						Text(
+							stringResource(
+								if (working == BackupDelivery.Share) Res.string.label_backup_working
+								else Res.string.action_share
+							)
+						)
 					}
-				) {
+				}
+				Button(enabled = working == null, onClick = { deliver(BackupDelivery.Save) }) {
 					Text(
 						stringResource(
-							if (saving) Res.string.label_backup_working
+							if (working == BackupDelivery.Save) Res.string.label_backup_working
 							else Res.string.action_backup_save_file_button
 						)
 					)

@@ -15,8 +15,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.ByteArrayOutputStream
 
-private const val BACKUP_MIME = "application/octet-stream"
-
 @Composable
 internal actual fun rememberBackupFiles(): BackupFiles {
 	val context = LocalContext.current
@@ -24,7 +22,7 @@ internal actual fun rememberBackupFiles(): BackupFiles {
 	val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
 		files.onOpened(it)
 	}
-	val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) {
+	val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) {
 		files.onSaved(it)
 	}
 	SideEffect {

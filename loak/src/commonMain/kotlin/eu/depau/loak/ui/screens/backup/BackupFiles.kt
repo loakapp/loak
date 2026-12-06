@@ -15,6 +15,9 @@ internal enum class BackupFileReason {
 	Unwritable,
 }
 
+/** What a backup file is to the platform: opaque bytes. */
+internal const val BACKUP_MIME_TYPE = "application/octet-stream"
+
 internal class BackupFileException(val reason: BackupFileReason) :
 	Exception("backup file failed: $reason")
 

@@ -806,18 +806,45 @@ jobs:
               nightly
           )"
 
-          # Stable `nightly` tag: replaced on every main push, so installs always
-          # track the latest tip. Old release/tag are dropped first.
-          gh release delete nightly --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          # Stable `nightly` tag: replaced on every main push, so installs always track the
+          # latest tip. Two releases can't share a tag, so the new one is built first as a
+          # draft under a staging tag (drafts create no tag), with every asset uploaded; only
+          # then is the old release dropped and the draft published as `nightly`. A failed
+          # upload, or a refused create (a one-off 403 once), leaves the old nightly in place,
+          # and the gap without one is seconds, not the minutes the uploads take.
+          staging="nightly-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
-          # `gh release create` creates both the tag and the release; no git
-          # push needed (avoids the workflow-file ref-push guard).
-          gh release create nightly release-files/* \
+          # drafts a failed run left behind (none is ever published under these tags)
+          gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isDraft \
+            -q '.[] | select(.isDraft and (.tagName | startswith("nightly-staging-"))) | .tagName' |
+            while read -r stale; do
+              gh release delete "$stale" --repo "$GITHUB_REPOSITORY" --yes
+            done
+
+          gh release create "$staging" release-files/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Nightly" \
             --notes "$notes" \
-            --prerelease
+            --prerelease \
+            --draft
+
+          gh release delete nightly --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+
+          # Publishing creates the `nightly` tag at the target: no git push needed (avoids
+          # the workflow-file ref-push guard). Retried, as the old release is already gone.
+          for attempt in 1 2 3; do
+            if gh release edit "$staging" --repo "$GITHUB_REPOSITORY" \
+              --tag nightly --draft=false --prerelease --latest=false; then
+              exit 0
+            fi
+            sleep $((attempt * 15))
+            # an attempt that failed only on its response still published it
+            if [ "$(gh release view nightly --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null)" = false ]; then
+              exit 0
+            fi
+          done
+          exit 1
 
   create-release:
     name: Create GitHub Release

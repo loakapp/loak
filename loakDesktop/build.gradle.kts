@@ -176,7 +176,11 @@ nucleus.application {
 			"java.naming",
 			"java.logging",
 			"jdk.unsupported",
-			"java.management"
+			"java.management",
+			// com.sun.management's memory figures for crash-report context
+			"jdk.management",
+			// dbus-java's SASL auth: without it no D-Bus, so no XDG file chooser portal
+			"jdk.security.auth"
 		)
 
 		linux {

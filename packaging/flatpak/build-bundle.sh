@@ -134,7 +134,6 @@ flatpak build-finish \
 	--socket=fallback-x11 \
 	--socket=pulseaudio \
 	--device=dri \
-	--filesystem=xdg-download \
 	--own-name="org.mpris.MediaPlayer2.$MPRIS" \
 	"$BUILD"
 

@@ -9,6 +9,6 @@ import androidx.compose.ui.graphics.ImageBitmap
  */
 actual class ShareManager {
 	actual suspend fun shareImage(bitmap: ImageBitmap, fileName: String) {}
-	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String) {}
+	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String): Boolean = false
 	actual suspend fun shareString(string: String) {}
 }

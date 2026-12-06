@@ -58,6 +58,7 @@ import eu.depau.loak.ui.util.LocalWindowChrome
 import eu.depau.loak.ui.util.WindowChrome
 import eu.depau.loak.ui.util.setMacOsFullscreenControlsHidden
 import eu.depau.loak.domain.manager.DesktopUpdaterManager
+import eu.depau.loak.util.fileDialogWindow
 
 private val os = System.getProperty("os.name")
 private val isMac = os.startsWith("Mac")
@@ -126,6 +127,11 @@ fun main(args: Array<String>) {
 				val chromeHidden = fullscreen && immersive
 				LaunchedEffect(chromeHidden, taoWindow) {
 					setMacOsFullscreenControlsHidden(taoWindow.nativeHandle, hidden = chromeHidden)
+				}
+				// file dialogs open over this window
+				DisposableEffect(window) {
+					fileDialogWindow = window
+					onDispose { fileDialogWindow = null }
 				}
 				val decoratedChrome = when {
 					isMac -> WindowChrome(

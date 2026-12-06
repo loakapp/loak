@@ -54,7 +54,7 @@ actual class ShareManager(
 		context.startActivity(chooser)
 	}
 
-	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String) {
+	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String): Boolean {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			val androidBitmap = bitmap.asAndroidBitmap()
 			val resolver = context.contentResolver
@@ -64,14 +64,14 @@ actual class ShareManager(
 				put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
 			}
 			val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)!!
-			val out = resolver.openOutputStream(uri)!!
 			withContext(dispatcher) {
-				androidBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+				resolver.openOutputStream(uri)!!.use { androidBitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 			}
 		} else {
 			// older sdks needs file management perms (I don't feel like accounting for that)
 			shareImage(bitmap, fileName)
 		}
+		return true
 	}
 
 	actual suspend fun shareString(string: String) {

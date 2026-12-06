@@ -21,16 +21,16 @@ import kotlinx.io.Sink
 
 /**
  * Exports a song's original raw audio file to user storage, straight from the server: Android
- * lets the user pick a destination through the system save dialog (SAF), iOS shares the file
- * through the share sheet ("Save to Files"), desktop writes to `~/Downloads` and reveals the
- * folder, web can't write files so it's a no-op (and the action is hidden there anyway).
+ * and desktop let the user pick a destination through the system save dialog (SAF, the native
+ * dialog or the XDG portal), iOS shares the file through the share sheet ("Save to Files"), web
+ * can't write files so it's a no-op (and the action is hidden there anyway).
  *
  * This is a distinct path from the in-app pin/download feature: nothing is kept in the audio
  * store, the file is re-downloaded on demand and streamed directly to the platform sink.
  */
 expect class ExportManager {
 	/**
-	 * Shows any destination picker (SAF save dialog on Android) and returns where to write.
+	 * Shows any destination picker (the save dialog on Android and desktop) and returns where to write.
 	 * Null means the user backed out before picking anything.
 	 */
 	suspend fun prepareTarget(song: DomainSong, fileName: String): ExportTarget?
@@ -39,9 +39,8 @@ expect class ExportManager {
 	suspend fun openSink(target: ExportTarget): Sink
 
 	/**
-	 * Closes [sink] and finalizes the export: opens the share sheet (iOS), reveals the
-	 * Downloads folder (desktop). With [success] false the target is cleaned up instead
-	 * (no share sheet, partial file removed where possible).
+	 * Closes [sink] and finalizes the export: opens the share sheet (iOS). With [success] false
+	 * the target is cleaned up instead (no share sheet, partial file removed where possible).
 	 */
 	suspend fun commit(target: ExportTarget, sink: Sink, success: Boolean)
 }

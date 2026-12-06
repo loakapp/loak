@@ -96,11 +96,11 @@ fun ImageViewScreenTopBar(
 							scope.launch {
 								onSetLoading(true)
 								try {
-									shareManager.saveImage(bitmap!!, "$title.png")
+									val saved = shareManager.saveImage(bitmap!!, "$title.png")
 									onSetLoading(false)
-									snackBarState.showSnackbar(
-										message = getString(Res.string.notice_image_saved)
-									)
+									if (saved) {
+										snackBarState.showSnackbar(message = getString(Res.string.notice_image_saved))
+									}
 								} catch (ex: Exception) {
 									onSetLoading(false)
 									Logger.e("ImageViewScreenTopBar", "couldn't save", ex)

@@ -66,9 +66,10 @@ actual class ShareManager {
 		share(image)
 	}
 
-	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String) {
+	actual suspend fun saveImage(bitmap: ImageBitmap, fileName: String): Boolean {
 		shareImage(bitmap, fileName)
 		// I don't feel like implementing this
+		return true
 	}
 
 	actual suspend fun shareString(string: String) = share(string)

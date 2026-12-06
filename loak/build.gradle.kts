@@ -275,6 +275,9 @@ kotlin {
 				implementation(libs.nucleus.updater.runtime)
 				implementation(libs.nucleus.media.control)
 				implementation(libs.nucleus.system.color)
+				// the main window, which file dialogs open over (withFileKitDialogSettings)
+				implementation(libs.nucleus.application)
+				implementation(libs.filekit.dialogs)
 				implementation(libs.jna)
 				// JVM HttpClient engine so the startup graph (AudioMuse et al.) can
 				// be exercised by desktopTest without Android's OkHttp.

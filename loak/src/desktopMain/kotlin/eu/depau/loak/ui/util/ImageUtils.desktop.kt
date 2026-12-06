@@ -1,25 +1,19 @@
 package eu.depau.loak.ui.util
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import coil3.BitmapImage
 import coil3.Image
 import coil3.request.ImageRequest
+import coil3.toBitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
 
-/**
- * Desktop: Coil's JVM [Image] is a `BitmapImage` backed by skia. Converting
- * the raw skia Bitmap to a Compose [ImageBitmap] is trivial on desktop, but
- * the conversion helper lives in the JVM ui-graphics artifact and isn't
- * resolvable from this module currently; the consumers already do `?.let`, so
- * this returns null and cover theming degrades gracefully (same as web).
- */
-actual fun Image.toImageBitmap(): ImageBitmap? = null
+actual fun Image.toImageBitmap(): ImageBitmap? = runCatching { toBitmap().asComposeImageBitmap() }.getOrNull()
 
 actual fun imageBitmapOf(argb: IntArray, width: Int, height: Int): ImageBitmap {
 	// BGRA bytes: each ARGB int, little-endian

@@ -1,22 +1,19 @@
 package eu.depau.loak.ui.util
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import coil3.Image
 import coil3.request.ImageRequest
+import coil3.toBitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
 
-/**
- * Web: converting a Coil [Image] to a shared [ImageBitmap] has no stable wasm
- * API yet, so this returns null. Consumers already use `?.let`, so cover
- * screens/blur fall back to non-bitmap rendering.
- */
-actual fun Image.toImageBitmap(): ImageBitmap? = null
+actual fun Image.toImageBitmap(): ImageBitmap? = runCatching { toBitmap().asComposeImageBitmap() }.getOrNull()
 
 actual fun imageBitmapOf(argb: IntArray, width: Int, height: Int): ImageBitmap {
 	// BGRA bytes: each ARGB int, little-endian

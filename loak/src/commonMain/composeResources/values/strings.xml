@@ -1478,7 +1478,7 @@
 	<string name="info_backup_restore_wizard">Brings your sign-ins and settings to this device.</string>
 	<string name="title_backup_scan_qr">Scan QR code</string>
 	<string name="subtitle_backup_scan_qr">From Lo'ak on your other device</string>
-	<string name="subtitle_backup_no_camera">This device has no camera</string>
+	<string name="subtitle_backup_camera_unavailable">Lo'ak can't use a camera here: choose a backup file</string>
 	<string name="title_backup_choose_file">Choose backup file</string>
 	<string name="subtitle_backup_choose_file">A file saved from Lo'ak</string>
 	<string name="action_restore_from_another_device">Restore from another device</string>

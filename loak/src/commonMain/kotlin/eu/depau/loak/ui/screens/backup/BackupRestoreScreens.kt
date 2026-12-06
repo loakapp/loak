@@ -83,7 +83,7 @@ import eu.depau.loak.generated.resources.label_backup_working
 import eu.depau.loak.generated.resources.notice_local_network_denied
 import eu.depau.loak.generated.resources.option_device_name
 import eu.depau.loak.generated.resources.subtitle_backup_choose_file
-import eu.depau.loak.generated.resources.subtitle_backup_no_camera
+import eu.depau.loak.generated.resources.subtitle_backup_camera_unavailable
 import eu.depau.loak.generated.resources.subtitle_backup_review_needs_server
 import eu.depau.loak.generated.resources.subtitle_backup_review_server
 import eu.depau.loak.generated.resources.subtitle_backup_review_server_headers
@@ -230,7 +230,7 @@ fun BackupRestoreScreen() {
 				icon = Icons.Outlined.QrCodeScanner,
 				title = stringResource(Res.string.title_backup_scan_qr),
 				subtitle = stringResource(
-					if (scanner == null) Res.string.subtitle_backup_no_camera
+					if (scanner == null) Res.string.subtitle_backup_camera_unavailable
 					else Res.string.subtitle_backup_scan_qr
 				),
 				enabled = scanner != null,
@@ -257,7 +257,7 @@ fun BackupRestoreScreen() {
 					supportingContent = {
 						Text(
 							stringResource(
-								if (scanner == null) Res.string.subtitle_backup_no_camera
+								if (scanner == null) Res.string.subtitle_backup_camera_unavailable
 								else Res.string.subtitle_backup_scan_qr
 							)
 						)

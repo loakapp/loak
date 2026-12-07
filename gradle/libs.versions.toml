@@ -55,7 +55,7 @@ sqlite-jdbc = "3.53.4.0"
 # CoreGraphics calls (hiding the cursor on macOS); already pulled in transitively
 jna = "5.19.1"
 cryptography = "0.6.0"
-zxing-embedded = "4.3.0"
+camerax = "1.7.0"
 zxing = "3.5.4"
 jsqr = "1.4.0"
 # Desktop file dialogs: Nucleus windows aren't AWT, so java.awt.FileDialog can't open over them;
@@ -141,7 +141,9 @@ mp3spi = { module = "com.googlecode.soundlibs:mp3spi", version.ref = "mp3spi" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 cryptography-provider = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptography" }
 cryptography-random = { module = "dev.whyoleg.cryptography:cryptography-random", version.ref = "cryptography" }
-zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing-embedded" }
+camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 nucleus-rodio = { module = "dev.nucleusframework:nucleus.rodio", version.ref = "nucleus-rodio" }

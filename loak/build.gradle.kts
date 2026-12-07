@@ -248,7 +248,11 @@ kotlin {
 			implementation(libs.androidx.sqlite.bundled)
 			implementation(libs.coil.gif)
 			implementation(libs.kmpalette.core)
-			implementation(libs.zxing.embedded)
+			// the backup QR scanner: CameraX frames, decoded with ZXing on the device
+			implementation(libs.camerax.camera2)
+			implementation(libs.camerax.lifecycle)
+			implementation(libs.camerax.view)
+			implementation(libs.zxing.core)
 		}
 
 		iosMain.dependencies {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +25,7 @@ internal fun CameraFrame(aspectRatio: Float, modifier: Modifier, picture: @Compo
 			Modifier.widthIn(max = 576.dp).fillMaxWidth()
 				.aspectRatio(aspectRatio, matchHeightConstraintsFirst = true)
 				.clip(RoundedCornerShape(28.dp))
-				.background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.08f)),
+				.background(OnCamera.copy(alpha = 0.08f)),
 			contentAlignment = Alignment.Center
 		) {
 			picture()
@@ -37,7 +36,7 @@ internal fun CameraFrame(aspectRatio: Float, modifier: Modifier, picture: @Compo
 
 @Composable
 private fun ScanCorners(modifier: Modifier) {
-	val color = MaterialTheme.colorScheme.inverseOnSurface
+	val color = OnCamera
 	Canvas(modifier) {
 		val stroke = 4.dp.toPx()
 		val arm = size.minDimension * 0.15f

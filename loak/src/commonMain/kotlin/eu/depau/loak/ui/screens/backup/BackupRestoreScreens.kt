@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -384,7 +385,7 @@ fun BackupScanScreen() {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(MaterialTheme.colorScheme.scrim)
+			.background(Color.Black)
 			.padding(horizontal = 20.dp, vertical = 24.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(24.dp)
@@ -393,7 +394,7 @@ fun BackupScanScreen() {
 			TextButton(onClick = dropUnlessResumed { backStack.removeLastOrNull() }) {
 				Text(
 					stringResource(Res.string.action_back),
-					color = MaterialTheme.colorScheme.inverseOnSurface
+					color = OnCamera
 				)
 			}
 		}
@@ -401,7 +402,7 @@ fun BackupScanScreen() {
 		Text(
 			stringResource(Res.string.info_backup_scan),
 			style = MaterialTheme.typography.bodyLarge,
-			color = MaterialTheme.colorScheme.inverseOnSurface,
+			color = OnCamera,
 			modifier = Modifier.padding(top = 24.dp)
 		)
 		when (state) {
@@ -438,7 +439,7 @@ fun BackupScanScreen() {
 		TextButton(onClick = chooseFile) {
 			Text(
 				stringResource(Res.string.action_backup_use_file_instead),
-				color = MaterialTheme.colorScheme.inverseOnSurface
+				color = OnCamera
 			)
 		}
 	}
@@ -449,15 +450,18 @@ fun BackupScanScreen() {
 private fun ScanActions(onRetry: () -> Unit, onOpenSettings: (() -> Unit)?) {
 	Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 		TextButton(onClick = onRetry) {
-			Text(stringResource(Res.string.action_backup_try_again), color = MaterialTheme.colorScheme.inverseOnSurface)
+			Text(stringResource(Res.string.action_backup_try_again), color = OnCamera)
 		}
 		if (onOpenSettings != null) {
 			TextButton(onClick = onOpenSettings) {
-				Text(stringResource(Res.string.action_open_settings), color = MaterialTheme.colorScheme.inverseOnSurface)
+				Text(stringResource(Res.string.action_open_settings), color = OnCamera)
 			}
 		}
 	}
 }
+
+/** Text over the scan page's black, in either theme (inverseOnSurface is dark in the dark one). */
+internal val OnCamera = Color.White
 
 /**
  * A protected file's password, or the code shown next to a sealed QR code. Nothing is read

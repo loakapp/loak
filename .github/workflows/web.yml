@@ -50,6 +50,15 @@ jobs:
         with:
           fetch-depth: 0 # nightly versions count main's commits
 
+      # gradle.properties gives Gradle and the Kotlin daemon 8 GB each, committed up front:
+      # all the runner has. A release builds the production bundle from cold, and twice the
+      # runner swapped until it lost contact (v26.12.2).
+      - name: Fit the build in the runner's memory
+        run: |
+          sed -i -e '/^org.gradle.jvmargs=/s/-Xmx8g -Xms8g$/-Xmx6g/' \
+            -e '/^kotlin.daemon.jvmargs=/s/-Xmx8g -Xms8g$/-Xmx4g/' gradle.properties
+          test "$(grep -cE -- '-Xmx[64]g$' gradle.properties)" = 2
+
       # the version the bundle reports (About, crash reports): see .github/scripts/version.sh
       - name: Compute version
         run: .github/scripts/version.sh --env | tee -a "$GITHUB_ENV"

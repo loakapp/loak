@@ -232,7 +232,6 @@ kotlin {
 			implementation(libs.sentryKmp)
 			implementation(libs.cryptography.provider)
 			implementation(libs.cryptography.random)
-			implementation(libs.qrcode)
 		}
 
 		commonTest.dependencies {

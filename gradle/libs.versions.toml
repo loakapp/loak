@@ -55,7 +55,6 @@ sqlite-jdbc = "3.53.4.0"
 # CoreGraphics calls (hiding the cursor on macOS); already pulled in transitively
 jna = "5.19.1"
 cryptography = "0.6.0"
-qrcode = "4.5.0"
 zxing-embedded = "4.3.0"
 zxing = "3.5.4"
 jsqr = "1.4.0"
@@ -142,7 +141,6 @@ mp3spi = { module = "com.googlecode.soundlibs:mp3spi", version.ref = "mp3spi" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 cryptography-provider = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptography" }
 cryptography-random = { module = "dev.whyoleg.cryptography:cryptography-random", version.ref = "cryptography" }
-qrcode = { module = "io.github.g0dkar:qrcode-kotlin", version.ref = "qrcode" }
 zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing-embedded" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }

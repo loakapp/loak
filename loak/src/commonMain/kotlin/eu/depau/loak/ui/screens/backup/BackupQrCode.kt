@@ -10,8 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import qrcode.raw.ErrorCorrectionLevel
-import qrcode.raw.QRCodeProcessor
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.max
@@ -77,19 +75,26 @@ private fun QrModules(modules: Array<BooleanArray>?, modifier: Modifier) {
 
 /**
  * The modules of a QR code holding [text], one [BooleanArray] per row, or null when [text] is
- * empty or longer than any QR code can carry.
+ * empty or doesn't fit in [maxVersion].
  *
- * Low error correction: the code is read off a screen, flat and evenly lit, where a camera that
- * misses one frame reads the next, and every module it saves makes the rest larger.
+ * An alphanumeric tail (the payload of a backup link) goes in alphanumeric mode, 5.5 bits a
+ * character, after the rest in byte mode. Error correction starts low and rises as far as the
+ * smallest version that holds the text allows.
  */
-internal fun qrModules(text: String): Array<BooleanArray>? {
+internal fun qrModules(text: String, maxVersion: Int = 40): Array<BooleanArray>? {
 	if (text.isEmpty()) return null
-	val raw = try {
-		QRCodeProcessor(text, ErrorCorrectionLevel.LOW).encode()
-	} catch (_: IllegalArgumentException) {
-		return null // more than the largest code carries
-	}
-	return Array(raw.size) { row -> BooleanArray(raw.size) { column -> raw[row][column].dark } }
+	return encodeQr(qrSegments(text), maxVersion = maxVersion)
+}
+
+private fun qrSegments(text: String): List<QrSegment> {
+	val split = text.indexOfLast { it !in QrSegment.ALPHANUMERIC_CHARSET } + 1
+	if (split == 0) return listOf(QrSegment.alphanumeric(text))
+	val whole = listOf(QrSegment.bytes(text))
+	if (split == text.length) return whole
+	val mixed = listOf(QrSegment.bytes(text.substring(0, split)), QrSegment.alphanumeric(text.substring(split)))
+	// a short tail isn't worth the second segment's header
+	val bits = { segments: List<QrSegment> -> QrSegment.totalBits(segments, 40) ?: Int.MAX_VALUE }
+	return if (bits(mixed) < bits(whole)) mixed else whole
 }
 
 /** Random modules framed by the three finder patterns, so it reads as a QR code from afar. */

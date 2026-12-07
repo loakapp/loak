@@ -516,6 +516,7 @@ html[data-channel="nightly"] .platform-featured {
 .flatpak-options { max-width: 720px; margin: auto; }
 .flatpak-options > p { font-weight: 600; }
 .flatpak-options section { padding: 28px 0; border-top: 1px solid var(--color-outline-variant); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.flatpak-options section[hidden] { display: none; }
 .flatpak-options section:first-of-type { margin-top: 24px; }
 .flatpak-options h3 { font-size: var(--text-lg); font-weight: 600; }
 .flatpak-options section p { color: var(--color-on-surface-variant); font-size: var(--text-sm); line-height: 1.5; }

@@ -104,6 +104,15 @@ if (flatpakInstall) {
 	location.href = open.href;
 }
 
+// The restore page hands a backup QR code's link to the app; the backup (after the #) never
+// leaves the browser. Without one there's nothing to open.
+const restore = document.querySelector("[data-restore]");
+if (restore) {
+	const backup = location.hash.slice(1);
+	if (backup) restore.querySelector("[data-restore-open]").href = `loak://restore#${backup}`;
+	else restore.querySelector("[data-restore-open-section]").hidden = true;
+}
+
 // Dropdowns: one open at a time; a click outside or Escape closes them
 const dropdowns = document.querySelectorAll("details.dropdown");
 for (const d of dropdowns) {

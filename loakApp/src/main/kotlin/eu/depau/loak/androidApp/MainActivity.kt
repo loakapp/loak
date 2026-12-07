@@ -92,9 +92,9 @@ class MainActivity : ComponentActivity() {
 		openRecentlyAdded.value = true
 	}
 
-	/** Consumes a restore link, so recreation doesn't read it again. */
+	/** Consumes a restore link (loak://restore or https://loak.app/r), so recreation doesn't read it again. */
 	private fun takeBackupLink() {
-		val link = intent?.data?.takeIf { it.scheme == "loak" } ?: return
+		val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
 		intent.data = null
 		backupLink.value = link.toString()
 	}

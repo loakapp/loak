@@ -57,7 +57,8 @@
 		<!-- APPLICATION_PREFERENCES: the settings button of the Android Automotive media app,
 		     the way to this UI there, parked, since the launcher entry is off (see Application).
 		     It opens on Settings, with a way back to the car (see MainActivity).
-		     loak://restore: a backup QR code read by a camera app, opened on Review -->
+		     loak://restore and https://loak.app/r: a backup QR code read by a camera app, opened
+		     on Review (or its code). The https one is verified through loak.app's assetlinks.json -->
 		<activity
 			android:name=".MainActivity"
 			android:exported="true"
@@ -72,6 +73,12 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 				<data android:scheme="loak" android:host="restore" />
+			</intent-filter>
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="https" android:host="loak.app" android:path="/r" />
 			</intent-filter>
 		</activity>
 

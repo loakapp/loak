@@ -1,0 +1,18 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "eu.depau.loak",
+			"sha256_cert_fingerprints": ["E0:6F:22:AE:1D:0B:D8:19:B9:39:69:28:3A:6B:F4:B9:58:25:16:52:4E:4E:9C:8E:F0:D5:78:DF:4F:45:D1:3E"]
+		}
+	},
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "eu.depau.loak.nightly",
+			"sha256_cert_fingerprints": ["E0:6F:22:AE:1D:0B:D8:19:B9:39:69:28:3A:6B:F4:B9:58:25:16:52:4E:4E:9C:8E:F0:D5:78:DF:4F:45:D1:3E"]
+		}
+	}
+]

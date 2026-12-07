@@ -1435,6 +1435,7 @@
 	<string name="subtitle_restore_backup">From a file or another device</string>
 	<string name="title_create_backup">Create a backup</string>
 	<string name="subtitle_create_backup">As a QR code or a file</string>
+	<string name="subtitle_create_backup_file">As a file</string>
 
 	<string name="title_backup_what_to_transfer">What to transfer</string>
 	<string name="title_backup_part_server">Server sign-in</string>

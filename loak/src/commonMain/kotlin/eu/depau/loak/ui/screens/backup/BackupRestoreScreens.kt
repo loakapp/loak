@@ -203,7 +203,7 @@ private fun rememberChooseBackupFile(
 @Composable
 fun BackupRestoreScreen() {
 	val backStack = LocalNavStack.current
-	val scanner = rememberBackupQrScanner()
+	val scanner = if (backupQrEnabled) rememberBackupQrScanner() else null
 	var fileError by remember { mutableStateOf<FileError?>(null) }
 	val chooseFile = rememberChooseBackupFile(
 		leave = {},
@@ -229,7 +229,7 @@ fun BackupRestoreScreen() {
 				Spacer(Modifier.weight(1f))
 			}
 		) {
-			RestoreOption(
+			if (backupQrEnabled) RestoreOption(
 				icon = Icons.Outlined.QrCodeScanner,
 				title = stringResource(Res.string.title_backup_scan_qr),
 				subtitle = stringResource(
@@ -251,11 +251,12 @@ fun BackupRestoreScreen() {
 		}
 	} else {
 		SettingsScaffold(stringResource(Res.string.title_restore_backup)) {
+			val count = if (backupQrEnabled) 2 else 1
 			SettingsGroup {
-				SettingsNavItem(
+				if (backupQrEnabled) SettingsNavItem(
 					onClick = scan,
 					enabled = scanner != null,
-					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
 					leadingContent = { Icon(Icons.Outlined.QrCodeScanner, null) },
 					supportingContent = {
 						Text(
@@ -268,7 +269,7 @@ fun BackupRestoreScreen() {
 				) { Text(stringResource(Res.string.title_backup_scan_qr)) }
 				SettingsNavItem(
 					onClick = chooseFile,
-					shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
+					shapes = SegmentedListItemDefaults.segmentedShapes(index = count - 1, count = count),
 					leadingContent = { Icon(Icons.Outlined.FolderOpen, null) },
 					supportingContent = { Text(stringResource(Res.string.subtitle_backup_choose_file)) }
 				) { Text(stringResource(Res.string.title_backup_choose_file)) }

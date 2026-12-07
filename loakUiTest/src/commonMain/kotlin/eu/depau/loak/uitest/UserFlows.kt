@@ -267,14 +267,6 @@ abstract class UserFlows {
 		waitForText("Move your sign-ins and settings between devices.")
 		click("Create a backup")
 		waitForText("What to transfer")
-		click("Show QR code")
-		// the code stays concealed until asked for; when it is too big for one it offers the file
-		waitForText("Scan it with Lo'ak on the new device.")
-		if (onAllNodes(text("Too much for a QR code")).fetchSemanticsNodes().isNotEmpty()) {
-			click("Cancel")
-		} else {
-			navigateUp()
-		}
 		waitForText("Save backup file")
 		click("Save backup file")
 		waitForText("Password (optional)")
@@ -294,11 +286,6 @@ abstract class UserFlows {
 		click("Restore from another device")
 		waitForText("Restore from backup or another device")
 		waitForText("Choose backup file")
-		// the camera is optional: a device without one says so and offers the file instead
-		await({ "Neither way to restore was offered" }) {
-			onAllNodes(text("Scan QR code")).fetchSemanticsNodes().isNotEmpty() ||
-				onAllNodes(text("This device has no camera")).fetchSemanticsNodes().isNotEmpty()
-		}
 		click("Back")
 		waitForText("Server address")
 	}

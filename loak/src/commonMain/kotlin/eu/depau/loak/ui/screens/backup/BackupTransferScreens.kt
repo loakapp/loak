@@ -80,6 +80,7 @@ import eu.depau.loak.generated.resources.label_backup_working
 import eu.depau.loak.generated.resources.subtitle_backup_save_file
 import eu.depau.loak.generated.resources.subtitle_backup_show_qr
 import eu.depau.loak.generated.resources.subtitle_create_backup
+import eu.depau.loak.generated.resources.subtitle_create_backup_file
 import eu.depau.loak.generated.resources.subtitle_restore_backup
 import eu.depau.loak.generated.resources.title_backup_file_settings
 import eu.depau.loak.generated.resources.title_backup_file_signins
@@ -143,8 +144,17 @@ fun BackupLandingScreen() {
 					backStack.add(Screen.Backup.Create)
 				},
 				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
-				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
-				supportingContent = { Text(stringResource(Res.string.subtitle_create_backup)) }
+				leadingContent = {
+					Icon(if (backupQrEnabled) Icons.Outlined.QrCode else Icons.Outlined.FileSave, null)
+				},
+				supportingContent = {
+					Text(
+						stringResource(
+							if (backupQrEnabled) Res.string.subtitle_create_backup
+							else Res.string.subtitle_create_backup_file
+						)
+					)
+				}
 			) { Text(stringResource(Res.string.title_create_backup)) }
 		}
 	}
@@ -178,18 +188,19 @@ fun BackupCreateScreen() {
 				) { Text(part.title()) }
 			}
 		}
+		val count = if (backupQrEnabled) 2 else 1
 		SettingsGroup {
-			SettingsNavItem(
+			if (backupQrEnabled) SettingsNavItem(
 				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Qr) },
 				enabled = parts.isNotEmpty(),
-				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
 				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
 				supportingContent = { Text(stringResource(Res.string.subtitle_backup_show_qr)) }
 			) { Text(stringResource(Res.string.title_backup_show_qr)) }
 			SettingsNavItem(
 				onClick = { sheetOpen = true },
 				enabled = parts.isNotEmpty(),
-				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = count - 1, count = count),
 				leadingContent = { Icon(Icons.Outlined.FileSave, null) },
 				supportingContent = { Text(stringResource(Res.string.subtitle_backup_save_file)) }
 			) { Text(stringResource(Res.string.title_backup_save_file)) }

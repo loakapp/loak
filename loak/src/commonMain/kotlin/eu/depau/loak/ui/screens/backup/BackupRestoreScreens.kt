@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
@@ -22,8 +26,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelScope
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -500,16 +506,46 @@ fun BackupPasswordScreen() {
 		}
 	}
 	val content: @Composable ColumnScope.() -> Unit = {
-		OutlinedSecureTextField(
-			state = password,
-			modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
-			isError = failure != null,
-			label = {
-				Text(stringResource(if (isCode) Res.string.label_backup_code else Res.string.label_backup_password))
-			},
-			leadingIcon = { Icon(Icons.Outlined.Password, null) },
-			trailingIcon = if (isCode) null else {
-				{
+		val label: @Composable TextFieldLabelScope.() -> Unit = {
+			Text(stringResource(if (isCode) Res.string.label_backup_code else Res.string.label_backup_password))
+		}
+		val leadingIcon = @Composable { Icon(Icons.Outlined.Password, null) }
+		val supportingText: (@Composable () -> Unit)? = if (failure != null) {
+			{
+				Text(stringResource(when {
+					failure != BackupReadReason.UnlockFailed -> Res.string.error_backup_file_invalid
+					isCode -> Res.string.error_backup_wrong_code
+					else -> Res.string.error_backup_wrong_password
+				}))
+			}
+		} else null
+		if (isCode) {
+			// the code is on the other device's screen anyway: typed as shown, the dash put in
+			OutlinedTextField(
+				state = password,
+				modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
+				isError = failure != null,
+				label = label,
+				leadingIcon = leadingIcon,
+				inputTransformation = BackupCodeInput,
+				outputTransformation = BackupCodeDash,
+				lineLimits = TextFieldLineLimits.SingleLine,
+				keyboardOptions = KeyboardOptions(
+					capitalization = KeyboardCapitalization.Characters,
+					autoCorrectEnabled = false,
+					keyboardType = KeyboardType.Ascii
+				),
+				supportingText = supportingText,
+				enabled = !working
+			)
+		} else {
+			OutlinedSecureTextField(
+				state = password,
+				modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
+				isError = failure != null,
+				label = label,
+				leadingIcon = leadingIcon,
+				trailingIcon = {
 					IconButton(onClick = { passwordShown = !passwordShown }) {
 						Icon(
 							if (passwordShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
@@ -519,27 +555,17 @@ fun BackupPasswordScreen() {
 							)
 						)
 					}
-				}
-			},
-			// the code is on the other device's screen anyway
-			textObfuscationMode = if (passwordShown || isCode) TextObfuscationMode.Visible
-			else TextObfuscationMode.RevealLastTyped,
-			keyboardOptions = KeyboardOptions(
-				capitalization = if (isCode) KeyboardCapitalization.Characters else KeyboardCapitalization.Unspecified,
-				autoCorrectEnabled = false,
-				keyboardType = if (isCode) KeyboardType.Ascii else KeyboardType.Password
-			),
-			supportingText = if (failure != null) {
-				{
-					Text(stringResource(when {
-						failure != BackupReadReason.UnlockFailed -> Res.string.error_backup_file_invalid
-						isCode -> Res.string.error_backup_wrong_code
-						else -> Res.string.error_backup_wrong_password
-					}))
-				}
-			} else null,
-			enabled = !working
-		)
+				},
+				textObfuscationMode = if (passwordShown) TextObfuscationMode.Visible
+				else TextObfuscationMode.RevealLastTyped,
+				keyboardOptions = KeyboardOptions(
+					autoCorrectEnabled = false,
+					keyboardType = KeyboardType.Password
+				),
+				supportingText = supportingText,
+				enabled = !working
+			)
+		}
 		if (failure != null && !isCode) {
 			TextButton(
 				onClick = dropUnlessResumed { backStack.removeLastOrNull() },
@@ -816,3 +842,15 @@ private fun reviewSubtitle(snapshot: BackupSnapshot, part: BackupPart, libraryAl
 		}
 		else -> part.subtitle()
 	}
+
+/** The code as the QR page shows it: letters and digits, uppercase, [BackupQr.codeLength] at most. */
+private val BackupCodeInput = InputTransformation {
+	val typed = asCharSequence().toString()
+	val clean = typed.filter { it.isLetterOrDigit() }.uppercase().take(BackupQr.codeLength)
+	if (clean != typed) replace(0, length, clean)
+}
+
+/** The dash between the code's halves, drawn only: it isn't part of what's typed. */
+private val BackupCodeDash = OutputTransformation {
+	if (length > BackupQr.codeLength / 2) insert(BackupQr.codeLength / 2, "-")
+}

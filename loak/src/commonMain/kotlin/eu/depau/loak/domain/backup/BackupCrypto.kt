@@ -28,7 +28,7 @@ internal object BackupCrypto {
 
 	private val provider get() = CryptographyProvider.Default
 
-	fun randomSalt(): ByteArray = CryptographyRandom.Default.nextBytes(SALT_BYTES)
+	fun randomSalt(size: Int = SALT_BYTES): ByteArray = CryptographyRandom.Default.nextBytes(size)
 
 	/**
 	 * The passphrase as key material. The SHA-256 of its UTF-8 bytes, hex-encoded, is what every

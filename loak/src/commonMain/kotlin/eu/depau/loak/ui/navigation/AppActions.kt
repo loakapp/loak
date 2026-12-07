@@ -55,9 +55,9 @@ class AppActions(
 		backStack.add(Screen.AlbumList(nested = true, listType = DomainAlbumListType.Newest))
 	}
 
-	/** Review of the backup a restore link put in the session (see `readBackupLink`). */
-	fun reviewBackup() {
-		if (Screen.Backup.Review !in backStack) backStack.add(Screen.Backup.Review)
+	/** The page a restore link opened the backup on (see `readBackupLink`): Review, or its code. */
+	fun openBackup(screen: Screen) {
+		if (screen !in backStack) backStack.add(screen)
 	}
 
 	fun search() {

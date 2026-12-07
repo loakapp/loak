@@ -26,7 +26,8 @@ import eu.depau.loak.icons.outlined.History
 import eu.depau.loak.icons.outlined.Tune
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import eu.depau.loak.domain.backup.BackupFormat
+import eu.depau.loak.domain.backup.BackupQr
+import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.generated.resources.title_backup_scan_invalid
 import kotlinx.coroutines.CancellationException
@@ -49,42 +50,60 @@ internal class BackupSession {
 	var fileBytes by mutableStateOf<ByteArray?>(null)
 		private set
 
+	/** A scanned or opened QR code sealed under a code, until the code opens it. */
+	var lockedLink by mutableStateOf<String?>(null)
+		private set
+
 	var snapshot by mutableStateOf<BackupSnapshot?>(null)
 		private set
 
 	fun selectFile(bytes: ByteArray) {
 		fileBytes = bytes
+		lockedLink = null
 	}
 
-	/** The backup, once it is read: the file's bytes are no longer needed and go. */
+	/** The backup, once it is read: the file's bytes or the link are no longer needed and go. */
 	fun decoded(snapshot: BackupSnapshot) {
 		this.snapshot = snapshot
 		fileBytes = null
+		lockedLink = null
 	}
 
 	fun clear() {
 		fileBytes = null
+		lockedLink = null
 		snapshot = null
+	}
+
+	/**
+	 * Reads a QR code's text into the session: the page that goes on with it, Review, or the
+	 * code entry when it is sealed. Throws when it isn't a Lo'ak backup.
+	 */
+	suspend fun open(link: String): Screen = if (BackupQr.isLocked(link)) {
+		fileBytes = null
+		lockedLink = link
+		Screen.Backup.Password
+	} else {
+		decoded(withContext(Dispatchers.Default) { BackupQr.decode(link) })
+		Screen.Backup.Review
 	}
 }
 
 /**
  * Reads a restore link (a backup QR code read by the phone's camera, which the system opened
- * Lo'ak with) into the session, as a scan in Lo'ak would. False, and a snackbar saying so, when
- * it isn't a Lo'ak backup; the caller then stays where it is.
+ * Lo'ak with) into the session, as a scan in Lo'ak would: the page to open, or null and a
+ * snackbar saying so when it isn't a Lo'ak backup; the caller then stays where it is.
  */
-suspend fun readBackupLink(link: String): Boolean {
+suspend fun readBackupLink(link: String): Screen? {
 	val koin = KoinPlatform.getKoin()
-	val snapshot = try {
-		withContext(Dispatchers.Default) { BackupFormat.fromQr(link) }
+	return try {
+		koin.get<BackupSession>().open(link)
 	} catch (e: CancellationException) {
 		throw e
 	} catch (_: Throwable) {
 		koin.get<SnackBarManager>().notify(Res.string.title_backup_scan_invalid)
-		return false
+		null
 	}
-	koin.get<BackupSession>().decoded(snapshot)
-	return true
 }
 
 /** The row's icon, as on Create and on Review. */

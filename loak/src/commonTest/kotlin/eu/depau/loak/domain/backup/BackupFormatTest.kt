@@ -191,7 +191,7 @@ class BackupFormatTest {
 	}
 
 	@Test
-	fun largestValidSnapshotRoundTripsButDoesNotFitQr() = runTest {
+	fun largestValidSnapshotRoundTrips() = runTest {
 		val ids = (0 until 20_000).map { "s$it" }
 		val plays = (0 until 50_000).map { BackupPlay("s${it % 20_000}", 1_000_000_000L + it) }
 		val original = snapshot(
@@ -201,32 +201,6 @@ class BackupFormatTest {
 		val bytes = BackupFormat.encode(original)
 		assertTrue(bytes.size <= BackupFormat.maxFileBytes)
 		assertEquals(original, BackupFormat.decode(bytes))
-		assertNull(BackupFormat.toQr(original))
-	}
-
-	@Test
-	fun qrTextRoundTrips() = runTest {
-		val original = snapshot(downloads = BackupDownloads(songIds = listOf("s1")))
-		val text = BackupFormat.toQr(original)
-		val qr = requireNotNull(text) { "a small snapshot fits a QR text" }
-		// a link a camera app can open Lo'ak with, nothing in it a link would have to escape
-		assertTrue(qr.startsWith("loak://restore#"))
-		assertTrue(qr.removePrefix("loak://restore#").all { it.isLetterOrDigit() || it in "-_" })
-		assertEquals(original, BackupFormat.fromQr(qr))
-		// a scanner hands back what it read plus line breaks, and nothing else counts
-		assertEquals(original, BackupFormat.fromQr("\n$qr\r\n"))
-	}
-
-	@Test
-	fun fromQrDoesNotTrimItsText() = runTest {
-		val original = snapshot(downloads = BackupDownloads(songIds = listOf("s1")))
-		val text = requireNotNull(BackupFormat.toQr(original))
-		assertEquals(original, BackupFormat.fromQr(text))
-		// a leading space is not padding to be trimmed: the text is no longer the QR's
-		val error = assertFailsWith<BackupReadException> { BackupFormat.fromQr(" $text") }
-		assertEquals(BackupReadReason.NotABackup, error.reason)
-		// CR and LF around what a scanner read are the only things dropped
-		assertEquals(original, BackupFormat.fromQr("\r\n$text\n"))
 	}
 
 	@Test

@@ -358,6 +358,8 @@ private fun <E : Enum<E>> enumSetting(
 /**
  * The integrations that travel. Each is written through [PreferenceManager], so a restored
  * address, key or header is taught to the crash-report censor as it lands.
+ *
+ * A QR code carries each setting as its position here ([BackupQr]): append, never reorder or remove.
  */
 internal val INTEGRATION_SETTINGS: List<BackupSetting> = listOf(
 	boolSetting("audioMuseIntegration", { it.audioMuseIntegration }, { p, v -> p.audioMuseIntegration = v }),
@@ -394,6 +396,8 @@ internal val INTEGRATION_SETTINGS: List<BackupSetting> = listOf(
  * in-app volume, crash reporting and update checks, sync and notification timestamps, the
  * onboarding and feature-seen markers, the last playlist, the Discover search history and the
  * queue pane's open state.
+ *
+ * A QR code carries each setting as its position here ([BackupQr]): append, never reorder or remove.
  */
 internal val APP_SETTINGS: List<BackupSetting> = listOf(
 	enumSetting("queueInfoType", QueueInfoType.entries, { it.queueInfoType }, { p, v -> p.queueInfoType = v }),

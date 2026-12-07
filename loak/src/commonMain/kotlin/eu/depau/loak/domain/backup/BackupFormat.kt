@@ -2,7 +2,6 @@ package eu.depau.loak.domain.backup
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
-import kotlin.io.encoding.Base64
 
 /** Why a backup cannot be read. The reason never carries anything from the file. */
 internal enum class BackupReadReason {
@@ -60,8 +59,7 @@ internal class BackupWriteException(val reason: BackupWriteReason) :
  * `iv || ciphertext || tag` over it. Either way the payload starts with the uncompressed JSON's
  * length, which is what bounds decoding.
  *
- * The same container, unprotected, is what a QR code carries: a [QR_LINK] link, so a phone
- * camera can hand it to Lo'ak too; see [toQr].
+ * QR codes carry their own, denser format: see [BackupQr].
  */
 internal object BackupFormat {
 	/** The largest file this app reads or writes, in bytes; the platform pickers bound to it. */
@@ -69,17 +67,6 @@ internal object BackupFormat {
 
 	/** The largest JSON a container may declare, so a small file cannot inflate into a huge one. */
 	const val maxPayloadBytes = 48 * 1024 * 1024
-
-	/** What a QR code carries: Lo'ak's restore link, the container in its fragment. */
-	const val QR_LINK = "loak://restore#"
-
-	/**
-	 * The longest text [toQr] returns: what the largest QR code (version 40) holds in byte mode
-	 * at low error correction. Past it the caller falls back to a file.
-	 */
-	const val maxQrChars = 2953
-	private const val maxQrBytes = (maxQrChars - QR_LINK.length) * 3 / 4
-	private val qrBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
 	/** PBKDF2 rounds for files written now. A reader takes the count from the file, within bounds. */
 	const val defaultIterations = 1_300_000
@@ -96,10 +83,8 @@ internal object BackupFormat {
 
 	private val json = Json { ignoreUnknownKeys = true }
 
-	suspend fun encode(snapshot: BackupSnapshot, password: String = ""): ByteArray =
-		encode(snapshot, password, maxFileBytes)
-
-	private suspend fun encode(snapshot: BackupSnapshot, password: String, byteLimit: Int): ByteArray {
+	suspend fun encode(snapshot: BackupSnapshot, password: String = ""): ByteArray {
+		val byteLimit = maxFileBytes
 		try {
 			snapshot.validate()
 		} catch (e: CancellationException) {
@@ -186,35 +171,6 @@ internal object BackupFormat {
 			throw BackupReadException(BackupReadReason.Invalid)
 		}
 		return snapshot
-	}
-
-	/**
-	 * The snapshot as a QR-safe text, or null when it does not fit in [maxQrChars] — the caller
-	 * then offers a file instead, keeping whatever the user selected.
-	 */
-	suspend fun toQr(snapshot: BackupSnapshot): String? {
-		val bytes = try {
-			encode(snapshot, "", maxQrBytes)
-		} catch (e: BackupWriteException) {
-			if (e.reason == BackupWriteReason.TooLarge) return null
-			throw e
-		}
-		return QR_LINK + qrBase64.encode(bytes)
-	}
-
-	suspend fun fromQr(text: String): BackupSnapshot {
-		// a scanner may hand back line breaks around what it read, but nothing else counts as
-		// padding: the link is the code's whole text
-		val stripped = text.filter { it != '\r' && it != '\n' }
-		if (!stripped.startsWith(QR_LINK)) throw BackupReadException(BackupReadReason.NotABackup)
-		if (stripped.length > maxQrChars) throw BackupReadException(BackupReadReason.TooLarge)
-		val bytes = try {
-			qrBase64.decode(stripped.substring(QR_LINK.length))
-		} catch (_: IllegalArgumentException) {
-			throw BackupReadException(BackupReadReason.NotABackup)
-		}
-		if (isProtected(bytes)) throw BackupReadException(BackupReadReason.NotABackup)
-		return decode(bytes)
 	}
 
 	private class Header(

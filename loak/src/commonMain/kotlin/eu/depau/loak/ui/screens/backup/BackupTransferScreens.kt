@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -55,6 +56,7 @@ import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.domain.backup.BackupFormat
 import eu.depau.loak.domain.backup.BackupManager
 import eu.depau.loak.domain.backup.BackupPart
+import eu.depau.loak.domain.backup.BackupQr
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_backup_hide_qr
 import eu.depau.loak.generated.resources.action_backup_save_file_button
@@ -75,6 +77,7 @@ import eu.depau.loak.generated.resources.info_backup_qr_scan
 import eu.depau.loak.generated.resources.info_backup_qr_signins
 import eu.depau.loak.generated.resources.info_backup_qr_too_big
 import eu.depau.loak.generated.resources.info_backup_transfer
+import eu.depau.loak.generated.resources.label_backup_qr_code
 import eu.depau.loak.generated.resources.label_backup_password_optional
 import eu.depau.loak.generated.resources.label_backup_working
 import eu.depau.loak.generated.resources.subtitle_backup_save_file
@@ -95,6 +98,7 @@ import eu.depau.loak.generated.resources.title_restore_backup
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Description
 import eu.depau.loak.icons.outlined.FileSave
+import eu.depau.loak.icons.outlined.Lock
 import eu.depau.loak.icons.outlined.Password
 import eu.depau.loak.icons.outlined.QrCode
 import eu.depau.loak.icons.outlined.SettingsBackupRestore
@@ -227,7 +231,7 @@ fun BackupQrScreen() {
 	val session = koinInject<BackupSession>()
 	val manager = koinInject<BackupManager>()
 	val parts = session.createParts
-	var code by remember { mutableStateOf<String?>(null) }
+	var encoded by remember { mutableStateOf<BackupQr.Encoded?>(null) }
 	var prepared by remember { mutableStateOf(false) }
 	var failed by remember { mutableStateOf(false) }
 	var tooBig by remember { mutableStateOf(false) }
@@ -241,9 +245,9 @@ fun BackupQrScreen() {
 		try {
 			val snapshot = manager.snapshot(parts)
 			hasSignIns = snapshot.hasSignIns
-			// null: more than a QR code can carry; the page then offers the file, with everything selected
-			code = withContext(Dispatchers.Default) { BackupFormat.toQr(snapshot) }
-			tooBig = code == null
+			// null: only a file carries it; the page then offers the file, with everything selected
+			encoded = withContext(Dispatchers.Default) { BackupQr.encode(snapshot) }
+			tooBig = encoded == null
 			tooBigDialog = tooBig
 		} catch (e: CancellationException) {
 			throw e
@@ -273,8 +277,8 @@ fun BackupQrScreen() {
 				text = stringResource(
 					if (hasSignIns) Res.string.info_backup_qr_signins else Res.string.info_backup_qr_no_signins
 				),
-				tone = if (hasSignIns) BackupBannerTone.Error else BackupBannerTone.Neutral,
-				icon = if (hasSignIns) Icons.Outlined.Warning else null,
+				tone = BackupBannerTone.Neutral,
+				icon = if (hasSignIns) Icons.Outlined.Lock else null,
 				title = if (hasSignIns) stringResource(Res.string.title_backup_qr_signins) else null
 			)
 		}
@@ -302,7 +306,7 @@ fun BackupQrScreen() {
 							.background(Color.White),
 						contentAlignment = Alignment.Center
 					) {
-						val text = code
+						val text = encoded?.link
 						if (shown && text != null) {
 							BackupQrCode(
 								text = text,
@@ -311,6 +315,24 @@ fun BackupQrScreen() {
 						} else {
 							ConcealedQrCode(Modifier.fillMaxSize())
 							if (!prepared) CircularProgressIndicator()
+						}
+					}
+					val unlockCode = encoded?.code
+					if (shown && unlockCode != null) {
+						Column(
+							horizontalAlignment = Alignment.CenterHorizontally,
+							modifier = Modifier.redactInFeedbackScreenshot()
+						) {
+							Text(
+								stringResource(Res.string.label_backup_qr_code),
+								style = MaterialTheme.typography.labelLarge,
+								color = MaterialTheme.colorScheme.onSurfaceVariant
+							)
+							Text(
+								unlockCode,
+								style = MaterialTheme.typography.displaySmall,
+								fontFamily = FontFamily.Monospace
+							)
 						}
 					}
 					when {

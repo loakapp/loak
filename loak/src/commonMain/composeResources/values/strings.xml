@@ -1455,15 +1455,16 @@
 	<string name="title_backup_save_file">Save backup file</string>
 	<string name="subtitle_backup_save_file">With an optional password</string>
 
-	<string name="title_backup_qr_signins">Anyone who scans this gets your sign-ins</string>
-	<string name="info_backup_qr_signins">It has no password. Show it only where nobody else can see or photograph your screen.</string>
+	<string name="title_backup_qr_signins">Your sign-ins are locked with this code</string>
+	<string name="info_backup_qr_signins">Type it on the other device after scanning. Anyone who sees both the QR code and the code can get your sign-ins.</string>
+	<string name="label_backup_qr_code">Code for the other device</string>
 	<string name="info_backup_qr_no_signins">No sign-ins are in this code.</string>
 	<string name="action_backup_show_qr">Show QR code</string>
 	<string name="action_backup_hide_qr">Hide QR code</string>
 	<string name="info_backup_qr_scan">Scan it with Lo'ak on the new device.</string>
 	<string name="action_backup_save_file_instead">Save a backup file instead</string>
 	<string name="title_backup_qr_too_big">Too much for a QR code</string>
-	<string name="info_backup_qr_too_big">Even compressed, long keys or custom headers can make a code too dense to scan reliably. A backup file keeps everything you selected.</string>
+	<string name="info_backup_qr_too_big">Downloads and history only fit in a file, and long keys or custom headers can make a code too dense to scan. A backup file keeps everything you selected.</string>
 
 	<string name="title_backup_file_signins">Sign-ins and settings</string>
 	<string name="title_backup_file_settings">App settings</string>
@@ -1499,6 +1500,10 @@
 	<string name="label_backup_password">Backup password</string>
 	<string name="action_backup_unlock">Unlock</string>
 	<string name="error_backup_wrong_password">That password doesn't open this backup.</string>
+	<string name="title_backup_code">Enter the code</string>
+	<string name="info_backup_code">The code shown under the QR code on the other device. It locks your sign-ins.</string>
+	<string name="label_backup_code">Code</string>
+	<string name="error_backup_wrong_code">That code doesn't open this QR code. Check it on the other device.</string>
 	<string name="action_backup_choose_other_file">Choose a different file</string>
 
 	<string name="title_backup_review">Review and restore</string>

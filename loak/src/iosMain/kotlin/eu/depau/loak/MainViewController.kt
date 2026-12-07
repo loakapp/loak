@@ -21,7 +21,7 @@ fun MainViewController() = ComposeUIViewController {
 		LaunchedEffect(Unit) {
 			backupLinks.filterNotNull().collect { link ->
 				backupLinks.value = null
-				if (readBackupLink(link)) actions.reviewBackup()
+				readBackupLink(link)?.let(actions::openBackup)
 			}
 		}
 	}

@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
 					// signed in or not: restoring is how a new device signs in
 					LaunchedEffect(backupLink.value) {
 						val link = backupLink.value ?: return@LaunchedEffect
-						if (readBackupLink(link)) actions.reviewBackup()
+						readBackupLink(link)?.let(actions::openBackup)
 						backupLink.value = null
 					}
 				}

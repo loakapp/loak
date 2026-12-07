@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -44,6 +45,7 @@ import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.PlatformType
 import eu.depau.loak.domain.backup.BackupFormat
+import eu.depau.loak.domain.backup.BackupQr
 import eu.depau.loak.domain.backup.BackupManager
 import eu.depau.loak.domain.backup.BackupPart
 import eu.depau.loak.domain.backup.BackupSnapshot
@@ -67,6 +69,7 @@ import eu.depau.loak.generated.resources.action_show_password
 import eu.depau.loak.generated.resources.count_backup_integrations
 import eu.depau.loak.generated.resources.error_backup_file_failed
 import eu.depau.loak.generated.resources.error_backup_file_invalid
+import eu.depau.loak.generated.resources.error_backup_wrong_code
 import eu.depau.loak.generated.resources.error_backup_wrong_password
 import eu.depau.loak.generated.resources.info_backup_replaces_account
 import eu.depau.loak.generated.resources.info_backup_restore_failed
@@ -77,7 +80,9 @@ import eu.depau.loak.generated.resources.info_backup_scan
 import eu.depau.loak.generated.resources.info_backup_scan_failed
 import eu.depau.loak.generated.resources.info_backup_scan_invalid
 import eu.depau.loak.generated.resources.info_backup_signin_failed
+import eu.depau.loak.generated.resources.info_backup_code
 import eu.depau.loak.generated.resources.info_backup_password
+import eu.depau.loak.generated.resources.label_backup_code
 import eu.depau.loak.generated.resources.label_backup_password
 import eu.depau.loak.generated.resources.label_backup_working
 import eu.depau.loak.generated.resources.notice_local_network_denied
@@ -91,6 +96,7 @@ import eu.depau.loak.generated.resources.subtitle_backup_scan_qr
 import eu.depau.loak.generated.resources.subtitle_local_network_denied
 import eu.depau.loak.generated.resources.subtitle_local_network_denied_web
 import eu.depau.loak.generated.resources.title_backup_choose_file
+import eu.depau.loak.generated.resources.title_backup_code
 import eu.depau.loak.generated.resources.title_backup_password
 import eu.depau.loak.generated.resources.title_backup_restore_failed
 import eu.depau.loak.generated.resources.title_backup_restore_to_device
@@ -358,17 +364,16 @@ fun BackupScanScreen() {
 			if (state == ScanState.Scanning) backStack.removeLastOrNull()
 			return@LaunchedEffect
 		}
-		val snapshot = try {
-			BackupFormat.fromQr(text)
+		val next = try {
+			session.open(text)
 		} catch (e: CancellationException) {
 			throw e
 		} catch (_: Throwable) {
 			state = ScanState.Invalid
 			null
 		} ?: return@LaunchedEffect
-		session.decoded(snapshot)
 		backStack.removeLastOrNull()
-		backStack.add(Screen.Backup.Review)
+		backStack.add(next)
 	}
 
 	Column(
@@ -450,8 +455,9 @@ private fun ScanActions(onRetry: () -> Unit, onOpenSettings: (() -> Unit)?) {
 }
 
 /**
- * A protected file's password. Nothing is read until it opens the file; a password that
- * doesn't says so and leaves the file chosen, so another one can be tried.
+ * A protected file's password, or the code shown next to a sealed QR code. Nothing is read
+ * until it opens the backup; one that doesn't says so and leaves the backup chosen, so another
+ * one can be tried.
  */
 @Composable
 fun BackupPasswordScreen() {
@@ -463,12 +469,14 @@ fun BackupPasswordScreen() {
 	var failure by remember { mutableStateOf<BackupReadReason?>(null) }
 	var working by remember { mutableStateOf(false) }
 	val bytes = session.fileBytes
-	if (bytes == null) {
+	val link = session.lockedLink
+	if (bytes == null && link == null) {
 		LaunchedEffect(Unit) {
 			if (backStack.lastOrNull() == Screen.Backup.Password) backStack.removeLastOrNull()
 		}
 		return
 	}
+	val isCode = link != null
 	val inSetup = backStack.any { it is Screen.Login }
 	val unlock: () -> Unit = {
 		scope.launch {
@@ -476,8 +484,10 @@ fun BackupPasswordScreen() {
 			failure = null
 			try {
 				val passphrase = password.text.toString()
-				session.decoded(withContext(Dispatchers.Default) { BackupFormat.decode(bytes, passphrase) })
-				// the password page has no meaning once the file is open
+				session.decoded(withContext(Dispatchers.Default) {
+					if (link != null) BackupQr.decode(link, passphrase) else BackupFormat.decode(bytes!!, passphrase)
+				})
+				// the password page has no meaning once the backup is open
 				backStack.removeLastOrNull()
 				backStack.add(Screen.Backup.Review)
 			} catch (e: CancellationException) {
@@ -495,46 +505,56 @@ fun BackupPasswordScreen() {
 			state = password,
 			modifier = Modifier.fillMaxWidth().redactInFeedbackScreenshot(),
 			isError = failure != null,
-			label = { Text(stringResource(Res.string.label_backup_password)) },
+			label = {
+				Text(stringResource(if (isCode) Res.string.label_backup_code else Res.string.label_backup_password))
+			},
 			leadingIcon = { Icon(Icons.Outlined.Password, null) },
-			trailingIcon = {
-				IconButton(onClick = { passwordShown = !passwordShown }) {
-					Icon(
-						if (passwordShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-						stringResource(
-							if (passwordShown) Res.string.action_hide_password
-							else Res.string.action_show_password
+			trailingIcon = if (isCode) null else {
+				{
+					IconButton(onClick = { passwordShown = !passwordShown }) {
+						Icon(
+							if (passwordShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+							stringResource(
+								if (passwordShown) Res.string.action_hide_password
+								else Res.string.action_show_password
+							)
 						)
-					)
+					}
 				}
 			},
-			textObfuscationMode = if (passwordShown) TextObfuscationMode.Visible
+			// the code is on the other device's screen anyway
+			textObfuscationMode = if (passwordShown || isCode) TextObfuscationMode.Visible
 			else TextObfuscationMode.RevealLastTyped,
 			keyboardOptions = KeyboardOptions(
+				capitalization = if (isCode) KeyboardCapitalization.Characters else KeyboardCapitalization.Unspecified,
 				autoCorrectEnabled = false,
-				keyboardType = KeyboardType.Password
+				keyboardType = if (isCode) KeyboardType.Ascii else KeyboardType.Password
 			),
 			supportingText = if (failure != null) {
 				{
-					Text(stringResource(if (failure == BackupReadReason.UnlockFailed)
-						Res.string.error_backup_wrong_password else Res.string.error_backup_file_invalid))
+					Text(stringResource(when {
+						failure != BackupReadReason.UnlockFailed -> Res.string.error_backup_file_invalid
+						isCode -> Res.string.error_backup_wrong_code
+						else -> Res.string.error_backup_wrong_password
+					}))
 				}
 			} else null,
 			enabled = !working
 		)
-		if (failure != null) {
+		if (failure != null && !isCode) {
 			TextButton(
 				onClick = dropUnlessResumed { backStack.removeLastOrNull() },
 				modifier = Modifier.align(Alignment.Start)
 			) { Text(stringResource(Res.string.action_backup_choose_other_file)) }
 		}
 	}
+	val title = stringResource(if (isCode) Res.string.title_backup_code else Res.string.title_backup_password)
 
 	if (inSetup) {
 		WizardScaffold(
-			title = stringResource(Res.string.title_backup_password),
+			title = title,
 			icon = Icons.Outlined.Lock,
-			description = stringResource(Res.string.info_backup_password),
+			description = stringResource(if (isCode) Res.string.info_backup_code else Res.string.info_backup_password),
 			actions = {
 				TextButton(onClick = dropUnlessResumed { backStack.removeLastOrNull() }) {
 					Text(stringResource(Res.string.action_back))
@@ -550,7 +570,7 @@ fun BackupPasswordScreen() {
 			content()
 		}
 	} else {
-		SettingsScaffold(stringResource(Res.string.title_backup_password)) {
+		SettingsScaffold(title) {
 			content()
 			Button(
 				onClick = unlock,

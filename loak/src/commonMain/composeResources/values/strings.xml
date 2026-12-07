@@ -1435,7 +1435,6 @@
 	<string name="subtitle_restore_backup">From a file or another device</string>
 	<string name="title_create_backup">Create a backup</string>
 	<string name="subtitle_create_backup">As a QR code or a file</string>
-	<string name="subtitle_create_backup_file">As a file</string>
 
 	<string name="title_backup_what_to_transfer">What to transfer</string>
 	<string name="title_backup_part_server">Server sign-in</string>
@@ -1461,6 +1460,7 @@
 	<string name="info_backup_qr_no_signins">No sign-ins are in this code.</string>
 	<string name="action_backup_show_qr">Show QR code</string>
 	<string name="action_backup_hide_qr">Hide QR code</string>
+	<string name="action_backup_enlarge_qr">Show larger</string>
 	<string name="info_backup_qr_scan">Scan it with Lo'ak on the new device.</string>
 	<string name="action_backup_save_file_instead">Save a backup file instead</string>
 	<string name="title_backup_qr_too_big">Too much for a QR code</string>

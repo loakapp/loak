@@ -4,12 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.depau.loak.domain.manager.PermissionManager
 
-/**
- * Off until the QR transfer is fixed (camera orientation and quality, codes too dense to scan
- * and drawn too small): its entries are hidden, and backups go through the file only.
- */
-internal const val backupQrEnabled = false
-
 /** A camera that reads one QR code; every platform decodes on the device, nothing is uploaded. */
 internal interface BackupQrScanner {
 	/**

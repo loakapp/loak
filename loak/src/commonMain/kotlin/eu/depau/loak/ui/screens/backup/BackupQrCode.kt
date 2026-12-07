@@ -28,9 +28,15 @@ private const val QUIET_ZONE = 4
  */
 @Composable
 fun BackupQrCode(text: String, modifier: Modifier = Modifier) {
-	val modules = remember(text) { qrModules(text) }
+	val modules = remember(text) { qrModules(text, MAX_QR_VERSION) }
 	QrModules(modules, modifier)
 }
+
+/**
+ * The densest backup code shown: 97 modules a side, still readable off a phone's screen by a
+ * phone's camera. A typical backup is version 10 or less; anything past this goes in a file.
+ */
+internal const val MAX_QR_VERSION = 20
 
 /**
  * What stands where the code goes while it is concealed: a blurred code-like pattern of random

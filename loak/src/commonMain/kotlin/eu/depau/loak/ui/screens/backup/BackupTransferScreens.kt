@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -45,6 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,6 +62,8 @@ import eu.depau.loak.domain.backup.BackupManager
 import eu.depau.loak.domain.backup.BackupPart
 import eu.depau.loak.domain.backup.BackupQr
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_backup_enlarge_qr
+import eu.depau.loak.generated.resources.action_done
 import eu.depau.loak.generated.resources.action_backup_hide_qr
 import eu.depau.loak.generated.resources.action_backup_save_file_button
 import eu.depau.loak.generated.resources.action_backup_save_file_instead
@@ -83,7 +89,6 @@ import eu.depau.loak.generated.resources.label_backup_working
 import eu.depau.loak.generated.resources.subtitle_backup_save_file
 import eu.depau.loak.generated.resources.subtitle_backup_show_qr
 import eu.depau.loak.generated.resources.subtitle_create_backup
-import eu.depau.loak.generated.resources.subtitle_create_backup_file
 import eu.depau.loak.generated.resources.subtitle_restore_backup
 import eu.depau.loak.generated.resources.title_backup_file_settings
 import eu.depau.loak.generated.resources.title_backup_file_signins
@@ -148,17 +153,8 @@ fun BackupLandingScreen() {
 					backStack.add(Screen.Backup.Create)
 				},
 				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
-				leadingContent = {
-					Icon(if (backupQrEnabled) Icons.Outlined.QrCode else Icons.Outlined.FileSave, null)
-				},
-				supportingContent = {
-					Text(
-						stringResource(
-							if (backupQrEnabled) Res.string.subtitle_create_backup
-							else Res.string.subtitle_create_backup_file
-						)
-					)
-				}
+				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
+				supportingContent = { Text(stringResource(Res.string.subtitle_create_backup)) }
 			) { Text(stringResource(Res.string.title_create_backup)) }
 		}
 	}
@@ -192,19 +188,18 @@ fun BackupCreateScreen() {
 				) { Text(part.title()) }
 			}
 		}
-		val count = if (backupQrEnabled) 2 else 1
 		SettingsGroup {
-			if (backupQrEnabled) SettingsNavItem(
+			SettingsNavItem(
 				onClick = dropUnlessResumed { backStack.add(Screen.Backup.Qr) },
 				enabled = parts.isNotEmpty(),
-				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = 2),
 				leadingContent = { Icon(Icons.Outlined.QrCode, null) },
 				supportingContent = { Text(stringResource(Res.string.subtitle_backup_show_qr)) }
 			) { Text(stringResource(Res.string.title_backup_show_qr)) }
 			SettingsNavItem(
 				onClick = { sheetOpen = true },
 				enabled = parts.isNotEmpty(),
-				shapes = SegmentedListItemDefaults.segmentedShapes(index = count - 1, count = count),
+				shapes = SegmentedListItemDefaults.segmentedShapes(index = 1, count = 2),
 				leadingContent = { Icon(Icons.Outlined.FileSave, null) },
 				supportingContent = { Text(stringResource(Res.string.subtitle_backup_save_file)) }
 			) { Text(stringResource(Res.string.title_backup_save_file)) }
@@ -233,6 +228,7 @@ fun BackupQrScreen() {
 	val parts = session.createParts
 	var encoded by remember { mutableStateOf<BackupQr.Encoded?>(null) }
 	var prepared by remember { mutableStateOf(false) }
+	var enlarged by remember { mutableStateOf(false) }
 	var failed by remember { mutableStateOf(false) }
 	var tooBig by remember { mutableStateOf(false) }
 	var tooBigDialog by remember { mutableStateOf(false) }
@@ -245,8 +241,11 @@ fun BackupQrScreen() {
 		try {
 			val snapshot = manager.snapshot(parts)
 			hasSignIns = snapshot.hasSignIns
-			// null: only a file carries it; the page then offers the file, with everything selected
-			encoded = withContext(Dispatchers.Default) { BackupQr.encode(snapshot) }
+			// null: only a file carries it, or too densely to scan; the page then offers the file,
+			// with everything selected
+			encoded = withContext(Dispatchers.Default) {
+				BackupQr.encode(snapshot)?.takeIf { qrModules(it.link, MAX_QR_VERSION) != null }
+			}
 			tooBig = encoded == null
 			tooBigDialog = tooBig
 		} catch (e: CancellationException) {
@@ -299,7 +298,7 @@ fun BackupQrScreen() {
 					}
 					Box(
 						Modifier
-							.widthIn(max = (windowHeight - 120.dp).coerceIn(160.dp, 480.dp))
+							.widthIn(max = (windowHeight - 120.dp).coerceIn(160.dp, 640.dp))
 							.fillMaxWidth()
 							.aspectRatio(1f)
 							.clip(MaterialTheme.shapes.medium)
@@ -318,23 +317,7 @@ fun BackupQrScreen() {
 						}
 					}
 					val unlockCode = encoded?.code
-					if (shown && unlockCode != null) {
-						Column(
-							horizontalAlignment = Alignment.CenterHorizontally,
-							modifier = Modifier.redactInFeedbackScreenshot()
-						) {
-							Text(
-								stringResource(Res.string.label_backup_qr_code),
-								style = MaterialTheme.typography.labelLarge,
-								color = MaterialTheme.colorScheme.onSurfaceVariant
-							)
-							Text(
-								unlockCode,
-								style = MaterialTheme.typography.displaySmall,
-								fontFamily = FontFamily.Monospace
-							)
-						}
-					}
+					if (shown && unlockCode != null) UnlockCode(unlockCode)
 					when {
 						tooBig -> {
 							Text(
@@ -346,10 +329,16 @@ fun BackupQrScreen() {
 								Text(stringResource(Res.string.title_backup_save_file))
 							}
 						}
-						shown -> FilledTonalButton(
-							onClick = { shown = false },
-							modifier = Modifier.fillMaxWidth()
-						) { Text(stringResource(Res.string.action_backup_hide_qr)) }
+						shown -> {
+							OutlinedButton(
+								onClick = { enlarged = true },
+								modifier = Modifier.fillMaxWidth()
+							) { Text(stringResource(Res.string.action_backup_enlarge_qr)) }
+							FilledTonalButton(
+								onClick = { shown = false },
+								modifier = Modifier.fillMaxWidth()
+							) { Text(stringResource(Res.string.action_backup_hide_qr)) }
+						}
 						else -> Button(
 							onClick = { shown = true },
 							modifier = Modifier.fillMaxWidth(),
@@ -414,6 +403,48 @@ fun BackupQrScreen() {
 	}
 
 	if (sheetOpen) SaveBackupFileSheet(onDismiss = { sheetOpen = false })
+
+	// the code alone on a white screen, as large as it gets, for a camera that's far or weak
+	val link = encoded?.link
+	if (enlarged && shown && link != null) {
+		Dialog(
+			onDismissRequest = { enlarged = false },
+			properties = DialogProperties(usePlatformDefaultWidth = false)
+		) {
+			Column(
+				Modifier.fillMaxSize().background(Color.White)
+					.clickable(onClickLabel = stringResource(Res.string.action_done)) { enlarged = false }
+					.padding(16.dp)
+					.redactInFeedbackScreenshot(),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.Center
+			) {
+				BackupQrCode(link, Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(1f))
+				encoded?.code?.let { UnlockCode(it, Color.Black) }
+			}
+		}
+	}
+}
+
+/** The code a sealed QR code is opened with, to read off this screen and type on the other device. */
+@Composable
+private fun UnlockCode(code: String, color: Color = Color.Unspecified) {
+	Column(
+		horizontalAlignment = Alignment.CenterHorizontally,
+		modifier = Modifier.redactInFeedbackScreenshot()
+	) {
+		Text(
+			stringResource(Res.string.label_backup_qr_code),
+			style = MaterialTheme.typography.labelLarge,
+			color = if (color.isSpecified) color else MaterialTheme.colorScheme.onSurfaceVariant
+		)
+		Text(
+			code,
+			style = MaterialTheme.typography.displaySmall,
+			fontFamily = FontFamily.Monospace,
+			color = color
+		)
+	}
 }
 
 /** Where the sheet hands the file: a place the user picks, or the share sheet. */

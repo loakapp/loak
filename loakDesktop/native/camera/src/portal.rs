@@ -200,18 +200,22 @@ fn stream(shared: &Arc<Shared>, remote: OwnedFd) -> Result<(), i32> {
 				let Some((layout, width, height)) = negotiated.format else { return };
 				let Some(mut buffer) = stream.dequeue_buffer() else { return };
 				let Some(data) = buffer.datas_mut().first_mut() else { return };
-				let (offset, stride) = {
+				let (offset, size, stride, corrupted) = {
 					let chunk = data.chunk();
-					(chunk.offset() as usize, chunk.stride())
+					let corrupted = chunk.flags().contains(spa::buffer::ChunkFlags::CORRUPTED);
+					(chunk.offset() as usize, chunk.size() as usize, chunk.stride(), corrupted)
 				};
+				// the camera is alive either way, even through a run of bad frames
+				got_frame.set(true);
+				// a frame the driver says is damaged (V4L2's error flag: USB packets lost, so
+				// it's short and its rows shifted) would show torn; the next one comes 33 ms on
+				if corrupted {
+					return;
+				}
 				let Some(bytes) = data.data() else { return };
-				// not just the chunk: some UVC cameras report a little less than a whole frame
-				// (V4L2's bytesused), and the conversion refuses a short one. The buffer still
-				// holds the whole frame, its last rows at worst from an earlier one.
-				let Some(frame) = bytes.get(offset..) else { return };
+				let Some(frame) = bytes.get(offset..offset + size) else { return };
 				let stride = if stride > 0 { stride as usize } else { layout.packed_stride(width as usize) };
 				shared.publish(layout, frame, width, height, stride);
-				got_frame.set(true);
 			}
 		})
 		.register()

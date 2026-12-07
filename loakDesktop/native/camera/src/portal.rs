@@ -119,6 +119,27 @@ fn format_param() -> Vec<u8> {
 		.into_inner()
 }
 
+/// The buffer types this stream maps (MAP_BUFFERS): plain memory, memfd and DMA-BUF.
+fn buffers_param() -> Vec<u8> {
+	let types = (1 << spa::sys::SPA_DATA_MemPtr) | (1 << spa::sys::SPA_DATA_MemFd) | (1 << spa::sys::SPA_DATA_DmaBuf);
+	let object = spa::pod::Object {
+		type_: spa::utils::SpaTypes::ObjectParamBuffers.as_raw(),
+		id: spa::param::ParamType::Buffers.as_raw(),
+		properties: vec![spa::pod::Property {
+			key: spa::sys::SPA_PARAM_BUFFERS_dataType,
+			flags: spa::pod::PropertyFlags::empty(),
+			value: spa::pod::Value::Choice(spa::pod::ChoiceValue::Int(spa::utils::Choice(
+				spa::utils::ChoiceFlags::empty(),
+				spa::utils::ChoiceEnum::Flags { default: types as i32, flags: vec![types as i32] },
+			))),
+		}],
+	};
+	spa::pod::serialize::PodSerializer::serialize(std::io::Cursor::new(Vec::new()), &spa::pod::Value::Object(object))
+		.expect("a fixed pod serializes")
+		.0
+		.into_inner()
+}
+
 /// The negotiated format, or None until it's one [layout] converts.
 #[derive(Clone, Copy, Default)]
 struct Negotiated {
@@ -156,7 +177,7 @@ fn stream(shared: &Arc<Shared>, remote: OwnedFd) -> Result<(), i32> {
 				}
 			}
 		})
-		.param_changed(|_, negotiated, id, param| {
+		.param_changed(|stream, negotiated, id, param| {
 			let Some(param) = param else { return };
 			if id != spa::param::ParamType::Format.as_raw() {
 				return;
@@ -166,6 +187,12 @@ fn stream(shared: &Arc<Shared>, remote: OwnedFd) -> Result<(), i32> {
 				return;
 			}
 			negotiated.format = layout(info.format()).map(|l| (l, info.size().width, info.size().height));
+			// say which buffers we can map: a V4L2 camera hands out DMA-BUFs, which a stream
+			// that doesn't list them refuses, and the link then fails to allocate (EINVAL)
+			let buffers = buffers_param();
+			if let Some(pod) = Pod::from_bytes(&buffers) {
+				let _ = stream.update_params(&mut [pod]);
+			}
 		})
 		.process({
 			let (shared, got_frame) = (shared.clone(), got_frame.clone());

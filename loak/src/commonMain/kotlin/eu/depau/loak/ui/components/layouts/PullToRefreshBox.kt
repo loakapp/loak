@@ -36,6 +36,7 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Refresh
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
+import androidx.compose.ui.platform.InfiniteAnimationPolicy
 import androidx.compose.runtime.snapshotFlow
 import eu.depau.loak.ui.util.Haptic
 import eu.depau.loak.ui.util.rememberHaptics
@@ -77,8 +78,12 @@ fun refreshButtonSlot(): RefreshSlot? =
 fun RefreshIcon(slot: RefreshSlot) {
 	val angle = remember { Animatable(0f) }
 	LaunchedEffect(slot.isRefreshing) {
-		if (slot.isRefreshing) while (true) {
-			angle.animateTo(angle.value + 360f, tween(1000, easing = LinearEasing))
+		if (slot.isRefreshing) {
+			val spin: suspend () -> Unit = {
+				while (true) angle.animateTo(angle.value + 360f, tween(1000, easing = LinearEasing))
+			}
+			// an infinite animation, as the UI tests' clock knows to skip (it waits for idle)
+			coroutineContext[InfiniteAnimationPolicy]?.onInfiniteOperation(spin) ?: spin()
 		}
 		else angle.animateTo(ceil(angle.value / 360f) * 360f) // finish the turn
 	}

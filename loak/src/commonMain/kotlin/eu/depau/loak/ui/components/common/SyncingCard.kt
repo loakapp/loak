@@ -24,8 +24,6 @@ import eu.depau.loak.domain.manager.SyncManager
 import eu.depau.loak.domain.manager.SyncState
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_retry
-import eu.depau.loak.generated.resources.info_library_after_first_sync
-import eu.depau.loak.generated.resources.info_library_from_last_sync
 import eu.depau.loak.generated.resources.info_library_still_syncing
 import eu.depau.loak.generated.resources.title_library_unavailable
 import eu.depau.loak.generated.resources.title_sync_failed
@@ -34,8 +32,6 @@ import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.Error
 import eu.depau.loak.icons.outlined.Warning
 import eu.depau.loak.ui.theme.warning
-import eu.depau.loak.ui.util.timeAgo
-import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -76,7 +72,6 @@ fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier, onRetry: (() -> 
 				icon = { Icon(Icons.Outlined.Error, null, tint = colors.error) },
 				title = stringResource(Res.string.title_library_unavailable),
 				reason = stringResource(failure),
-				consequence = stringResource(Res.string.info_library_after_first_sync),
 			) {
 				onRetry?.let {
 					Button(
@@ -95,12 +90,10 @@ fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier, onRetry: (() -> 
 			color = colors.warning.copy(alpha = 0.16f),
 			contentColor = colors.onSurface
 		) {
-			val lastSync = Instant.fromEpochMilliseconds(lastSyncMs)
 			FailureContent(
 				icon = { Icon(Icons.Outlined.Warning, null, tint = colors.warning) },
 				title = stringResource(Res.string.title_sync_failed),
 				reason = stringResource(failure),
-				consequence = stringResource(Res.string.info_library_from_last_sync, lastSync.timeAgo()),
 			) {
 				onRetry?.let {
 					OutlinedButton(onClick = it, border = BorderStroke(1.dp, colors.warning)) {
@@ -112,13 +105,12 @@ fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier, onRetry: (() -> 
 	}
 }
 
-/** What happened ([title], [reason]), what it means for the user ([consequence]), then [action]. */
+/** What happened ([title], [reason]), then [action]. */
 @Composable
 private fun FailureContent(
 	icon: @Composable () -> Unit,
 	title: String,
 	reason: String,
-	consequence: String,
 	action: @Composable () -> Unit,
 ) {
 	Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,7 +118,6 @@ private fun FailureContent(
 		Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 			Text(title, style = MaterialTheme.typography.titleMedium)
 			Text(reason, style = MaterialTheme.typography.bodyMedium)
-			Text(consequence, style = MaterialTheme.typography.bodyMedium)
 			Row(Modifier.padding(top = 8.dp)) { action() }
 		}
 	}

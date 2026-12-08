@@ -1,4 +1,4 @@
 package eu.depau.loak.domain.manager
 
-// no background work here: the open app pulls daily itself
-internal actual val backgroundLibrarySync = false
+// BGTaskScheduler pulls daily, while charging on the network (see BackgroundLibrarySync)
+internal actual val backgroundLibrarySync = true

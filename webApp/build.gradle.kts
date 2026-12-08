@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenExec
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
@@ -52,6 +53,17 @@ val copyWebVersionJson = tasks.register<Copy>("copyWebVersionJson") {
 }
 kotlin.sourceSets["wasmJsMain"].resources.srcDir(versionJsonDir)
 tasks.named("wasmJsProcessResources") { dependsOn(copyWebVersionJson) }
+
+// Crash reports from the web name the Kotlin functions in their stack traces: binaryen keeps the
+// name section (-g), then only its function names stay (about a tenth more to download). Sentry
+// can't read Kotlin's wasm (GC types) from uploaded debug files, so the names ship with it.
+tasks.named<BinaryenExec>("compileProductionExecutableKotlinWasmJsOptimize") {
+	binaryenArguments.add("-g")
+	doLast {
+		outputDirectory.get().asFile.walk().filter { it.extension == "wasm" }
+			.forEach(::keepOnlyFunctionNames)
+	}
+}
 
 tasks.named<KotlinJsTest>("wasmJsBrowserTest") {
 	usesNavidrome(this)

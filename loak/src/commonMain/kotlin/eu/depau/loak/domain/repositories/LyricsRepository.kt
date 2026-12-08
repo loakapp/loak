@@ -84,18 +84,7 @@ class LyricsRepository(
 		val REPEATED_WHITESPACE = Regex("""\s+""")
 	}
 
-	private fun getConfig(): LyricsConfig {
-		try {
-			val raw = settings.getStringOrNull(LyricsConfig.KEY)
-				?: return LyricsConfig.Default
-			val config: LyricsConfig = json.decodeFromString(raw)
-			return config.takeIf { it.version == LyricsConfig.VERSION }
-				?: LyricsConfig.Default
-		} catch (ex: Exception) {
-			Logger.w("LyricsRepository", "failed to load config", ex)
-			return LyricsConfig.Default
-		}
-	}
+	private fun getConfig(): LyricsConfig = LyricsConfig.load(settings)
 
 	/** Persist [rawContent] (already offset-adjusted) so it wins over every provider next time. */
 	suspend fun saveLyrics(song: DomainSong, rawContent: String) {

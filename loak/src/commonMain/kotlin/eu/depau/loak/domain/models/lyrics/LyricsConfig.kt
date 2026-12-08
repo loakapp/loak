@@ -1,6 +1,9 @@
 package eu.depau.loak.domain.models.lyrics
 
 import kotlinx.serialization.Serializable
+import com.russhwolf.settings.Settings
+import eu.depau.loak.util.Logger
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class LyricsConfig(
@@ -33,5 +36,18 @@ data class LyricsConfig(
 			lrcLibBaseUrl = "https://lrclib.net/api/search",
 			version = VERSION
 		)
+
+		/**
+		 * The config saved in [settings], or [Default] when there is none, it's from another
+		 * version or it doesn't parse. A backup restores an unset config as "" (LOAK-3Q).
+		 */
+		fun load(settings: Settings): LyricsConfig {
+			val raw = settings.getString(KEY, "").ifEmpty { return Default }
+			return runCatching { json.decodeFromString<LyricsConfig>(raw) }
+				.onFailure { Logger.w("LyricsConfig", "unreadable lyrics config", it) }
+				.getOrNull()?.takeIf { it.version == VERSION } ?: Default
+		}
+
+		private val json = Json { ignoreUnknownKeys = true }
 	}
 }

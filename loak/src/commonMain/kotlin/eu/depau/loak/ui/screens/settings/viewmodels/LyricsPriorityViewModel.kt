@@ -16,23 +16,7 @@ class LyricsPriorityViewModel(
 	private val json = Json
 
 	val state: StateFlow<UiState<LyricsConfig>>
-		field = MutableStateFlow<UiState<LyricsConfig>>(UiState.Loading())
-
-	init {
-		try {
-			state.value = UiState.Success(loadConfig())
-		} catch (e: Exception) {
-			state.value = UiState.Error(e)
-		}
-	}
-
-	private fun loadConfig(): LyricsConfig {
-		val raw = settings.getStringOrNull(LyricsConfig.KEY)
-			?: return LyricsConfig.Default
-		val config: LyricsConfig = json.decodeFromString(raw)
-		return config.takeIf { it.version == LyricsConfig.VERSION }
-			?: LyricsConfig.Default
-	}
+		field = MutableStateFlow<UiState<LyricsConfig>>(UiState.Success(LyricsConfig.load(settings)))
 
 	private fun setConfig(newConfig: LyricsConfig) {
 		state.value = UiState.Success(newConfig)

@@ -7,6 +7,7 @@ import com.russhwolf.settings.Settings
 import com.russhwolf.settings.get
 import io.sentry.kotlin.multiplatform.SentryLevel
 import eu.depau.loak.ui.screens.artist.viewmodels.ArtistNotFoundException
+import eu.depau.loak.domain.manager.LoginFailureReason
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatformTools
@@ -173,8 +174,17 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 		// an answer from a working server: the session may not do this, or the library is
 		// empty. Shown to the user, nothing to fix in the app (LOAK-3A/2K)
 		(type.substringAfterLast('.') == "SubsonicException" &&
-			(v.startsWith("UNAUTHORIZED") || v.startsWith("DATA_NOT_FOUND")))
+			(v.startsWith("UNAUTHORIZED") || v.startsWith("DATA_NOT_FOUND"))) ||
+		// a login the user or the network turned down, shown on the login screen (LOAK-2P);
+		// only one the app couldn't make sense of may be its bug
+		(type.substringAfterLast('.') == "LoginFailureException" && v !in REPORTED_LOGIN_FAILURES)
 }
+
+private val REPORTED_LOGIN_FAILURES = setOf(
+	LoginFailureReason.UNKNOWN,
+	LoginFailureReason.INVALID_RESPONSE,
+	LoginFailureReason.REJECTED_BY_SERVER,
+).map { it.name }
 
 /** For raw [Throwable] sources: adapt the class name into [isNoiseEvent]. */
 internal fun isNoiseException(ex: Throwable?): Boolean =

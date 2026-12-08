@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.depau.loak.domain.manager.SyncManager
@@ -34,21 +35,21 @@ fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier, onRetry: (() -> 
 	Surface(
 		modifier = modifier.fillMaxWidth(),
 		shape = MaterialTheme.shapes.large,
-		color = if (failure != null) MaterialTheme.colorScheme.errorContainer
-		else MaterialTheme.colorScheme.secondaryContainer
+		color = MaterialTheme.colorScheme.secondaryContainer
 	) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			Text(
 				stringResource(
 					if (failure != null) Res.string.title_sync_failed else Res.string.title_syncing_library
 				),
-				style = MaterialTheme.typography.titleMedium
+				style = MaterialTheme.typography.titleMedium,
+				color = if (failure != null) MaterialTheme.colorScheme.error else Color.Unspecified
 			)
 			Text(stringResource(failure ?: sync.message), style = MaterialTheme.typography.bodyMedium)
 			if (failure == null) {
 				LinearProgressIndicator(progress = { sync.progress }, modifier = Modifier.fillMaxWidth())
 			} else if (onRetry != null) {
-				FilledTonalButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+				Button(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
 			}
 		}
 	}

@@ -39,7 +39,8 @@ class SongRepository(
 	private val audioStore: AudioStore,
 	private val syncManager: SyncManager,
 	private val sessionManager: SessionManager,
-	private val audioMuseRepository: AudioMuseRepository
+	private val audioMuseRepository: AudioMuseRepository,
+	private val dbRepository: DbRepository
 ) {
 	suspend fun getAllSongs(): List<DomainSong> {
 		return songDao.getAllSongs().map { it.toDomainModel() }
@@ -132,12 +133,21 @@ class SongRepository(
 		}
 	}
 
+	/**
+	 * Starred songs ask the server which are starred; any other list of songs needs every song,
+	 * which only a full pull fetches.
+	 */
 	private suspend fun refreshLocalData(
 		listType: DomainSongListType,
 		reversed: Boolean,
 		filters: Set<DomainFilter>
 	): ImmutableList<DomainSong> {
-		syncManager.pullLibrary().getOrThrow()
+		if (DomainFilter.Starred in filters) {
+			syncManager.sendQueued()
+			dbRepository.syncStarredSongs().getOrThrow()
+		} else {
+			syncManager.pullLibrary().getOrThrow()
+		}
 		return getLocalData(listType, reversed, filters)
 	}
 

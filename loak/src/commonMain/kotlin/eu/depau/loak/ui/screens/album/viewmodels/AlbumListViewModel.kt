@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import eu.depau.loak.domain.manager.SyncManager
+import eu.depau.loak.domain.manager.ConnectivityManager
+import eu.depau.loak.ui.core.inBackground
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.models.DomainAlbum
@@ -30,8 +32,10 @@ class AlbumListViewModel(
 	private val repository: AlbumRepository,
 	private val sessionManager: SessionManager,
 	private val preferenceManager: PreferenceManager,
-	syncManager: SyncManager
+	syncManager: SyncManager,
+	connectivityManager: ConnectivityManager
 ) : ViewModel() {
+	private val isOnline = connectivityManager.isOnline
 	private val remembersSorting = initialListType == null
 
 	val albumsState: StateFlow<UiState<ImmutableList<DomainAlbum>>>
@@ -76,14 +80,19 @@ class AlbumListViewModel(
 		}
 	}
 
-	fun refreshAlbums(fullRefresh: Boolean) {
+	/** Shows the cache, then updates it from the server when online, under the indicator. */
+	fun revalidate() {
+		if (isOnline.value) refreshAlbums(fullRefresh = true, background = true)
+	}
+
+	fun refreshAlbums(fullRefresh: Boolean, background: Boolean = false) {
 		viewModelScope.launch {
 			repository.getAlbumsFlow(
 				fullRefresh,
 				listType.value,
 				selectedReversed.value,
 				selectedFilters.value
-			).collect {
+			).let { if (background) it.inBackground() else it }.collect {
 				albumsState.value = it
 			}
 		}

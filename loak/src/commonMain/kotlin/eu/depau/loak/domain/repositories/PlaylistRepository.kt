@@ -82,10 +82,14 @@ class PlaylistRepository(
 		filters: Set<DomainFilter> = emptySet(),
 		withSongs: Boolean = true
 	): ImmutableList<DomainPlaylist> {
-		val playlists = dbRepository.syncPlaylists().getOrThrow()
-		// one request per playlist: only on explicit refreshes; a playlist's own page updates its songs
-		if (withSongs) playlists.forEach { playlist ->
-			dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
+		// one request per changed playlist, only on explicit refreshes; a playlist's own page
+		// updates its songs
+		if (withSongs) {
+			dbRepository.syncChangedPlaylists().getOrThrow().forEach { playlist ->
+				dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
+			}
+		} else {
+			dbRepository.syncPlaylists().getOrThrow()
 		}
 		return getLocalData(listType, reversed, filters)
 	}

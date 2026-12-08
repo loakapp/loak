@@ -131,15 +131,7 @@ class DbRepository(
 		syncArtists().getOrThrow()
 
 		progressCallback(0.07f, Res.string.info_syncing_playlists)
-		val known = playlistDao.getAllPlaylistEntities().associateBy { it.playlistId }
-		// Only playlists that changed since we last fetched their songs. The song-link
-		// count also catches rows that other callers of syncPlaylists() stored without songs.
-		val playlists = syncPlaylists().getOrThrow().filter {
-			// Room keeps millis; servers may send finer timestamps that would never match
-			known[it.playlistId]?.modifiedAt?.toEpochMilliseconds() !=
-				it.modifiedAt.toEpochMilliseconds()
-				|| playlistDao.getPlaylistSongCount(it.playlistId) != it.songCount
-		}
+		val playlists = syncChangedPlaylists().getOrThrow()
 
 		val validAlbumIds = mutableSetOf<String>()
 		val validSongIds = mutableSetOf<String>()
@@ -188,13 +180,22 @@ class DbRepository(
 	}
 
 	/**
-	 * Albums via getAlbumList2, songs in bulk via search3 with the `""` (match all) query.
-	 * Servers that don't support that query fall back to one getAlbum per album.
+	 * [syncPlaylists], returning only the playlists that changed since their songs were last
+	 * fetched. The song-link count also catches rows other callers of syncPlaylists() stored
+	 * without songs.
 	 */
-	suspend fun syncLibrarySongs(
-		onProgress: suspend (Float, StringResource) -> Unit = { _, _ -> }
-	): Result<Pair<Set<String>, Set<String>>> = runDbOp {
-		onProgress(0.0f, Res.string.info_syncing_albums)
+	suspend fun syncChangedPlaylists(): Result<List<PlaylistEntity>> = runDbOp {
+		val known = playlistDao.getAllPlaylistEntities().associateBy { it.playlistId }
+		syncPlaylists().getOrThrow().filter {
+			// Room keeps millis; servers may send finer timestamps that would never match
+			known[it.playlistId]?.modifiedAt?.toEpochMilliseconds() !=
+				it.modifiedAt.toEpochMilliseconds()
+				|| playlistDao.getPlaylistSongCount(it.playlistId) != it.songCount
+		}
+	}
+
+	/** Every album the server lists, without songs: getAlbumList2, a page per 500 albums. */
+	private suspend fun albumSummaries(): List<ApiAlbum> {
 		val summaries = mutableListOf<ApiAlbum>()
 		while (true) {
 			val batch = sessionManager.api.getAlbumsID3(
@@ -203,6 +204,44 @@ class DbRepository(
 			summaries.addAll(batch)
 			if (batch.size < pageSize) break
 		}
+		return summaries
+	}
+
+	/**
+	 * The album list as the server has it now, without songs (an album's page fetches its own):
+	 * new albums appear, changed ones update (stars and ratings too), removed ones go.
+	 */
+	suspend fun syncAlbums(): Result<Unit> = runDbOp {
+		val albums = albumSummaries().map { it.toEntity() }
+		// an empty answer is more likely a hiccup than a library emptied: keep what's cached
+		if (albums.isEmpty()) return@runDbOp
+		albums.chunked(dbChunkSize).forEach { albumDao.insertAlbums(it) }
+		albumDao.deleteObsoleteAlbums(albums.mapTo(HashSet()) { it.albumId })
+	}
+
+	/** One artist's albums as the server has them now, without songs; removals wait for a pull. */
+	suspend fun syncArtistAlbums(artistId: String): Result<Unit> = runDbOp {
+		albumDao.insertAlbums(sessionManager.api.getArtist(artistId).album.map { it.toEntity() })
+	}
+
+	/** Which songs are starred, as the server says now: stars set or cleared on other devices. */
+	suspend fun syncStarredSongs(): Result<Unit> = runDbOp {
+		val starred = sessionManager.api.getStarredID3().songs.associate { it.id to it.starredAt }
+		val local = songDao.getStarredSongIds().toSet()
+		// only the changes: one write per song is slow on the web (a worker round trip each)
+		(local - starred.keys).forEach { songDao.updateSongStarredAt(it, null) }
+		starred.forEach { (id, at) -> if (id !in local) songDao.updateSongStarredAt(id, at) }
+	}
+
+	/**
+	 * Albums via getAlbumList2, songs in bulk via search3 with the `""` (match all) query.
+	 * Servers that don't support that query fall back to one getAlbum per album.
+	 */
+	suspend fun syncLibrarySongs(
+		onProgress: suspend (Float, StringResource) -> Unit = { _, _ -> }
+	): Result<Pair<Set<String>, Set<String>>> = runDbOp {
+		onProgress(0.0f, Res.string.info_syncing_albums)
+		val summaries = albumSummaries()
 		if (summaries.isEmpty()) return@runDbOp emptySet<String>() to emptySet()
 
 		val albums = summaries.map { it.toEntity() }

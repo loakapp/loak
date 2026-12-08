@@ -105,7 +105,8 @@ val viewModelModule = module {
 			repository = get(),
 			sessionManager = get(),
 			preferenceManager = get(),
-			syncManager = get()
+			syncManager = get(),
+			connectivityManager = get()
 		)
 	}
 	viewModel { params ->

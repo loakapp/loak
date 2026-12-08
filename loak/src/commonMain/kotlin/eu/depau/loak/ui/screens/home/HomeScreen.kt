@@ -149,7 +149,9 @@ fun HomeScreen() {
 				.background(MaterialTheme.colorScheme.surface),
 			finished = !state.loading,
 			onRefresh = { viewModel.refresh() },
-			key = state.loading
+			key = state.loading,
+			// Home's sync box shows the library pull
+			onlyWhenPulled = true
 		) {
 			HomeFeed(
 				viewModel = viewModel,

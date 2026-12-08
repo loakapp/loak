@@ -16,18 +16,18 @@ sealed class UiState<out T> {
 }
 
 /**
- * For refreshing from the server in the background: what is on screen (the cache) stays
- * there while the server answers and if it fails, so there is no spinner or error flash.
- * States without data, or with [isEmpty] data (nothing cached yet), pass through unchanged.
+ * For refreshing from the server on the screen's own: what is on screen (the cache) stays there
+ * while the server answers, under the refresh indicator as for a pull, and stays without an error
+ * if it fails. States without data, or with [isEmpty] data (nothing cached yet), pass through.
  */
 fun <T> Flow<UiState<T>>.inBackground(
 	isEmpty: (T) -> Boolean = { false }
 ): Flow<UiState<T>> = map { state ->
 	val data = state.data
 	when {
-		state is UiState.Success || data == null || isEmpty(data) -> state
+		state !is UiState.Error || data == null || isEmpty(data) -> state
 		else -> {
-			if (state is UiState.Error) Logger.w("UiState", "Background refresh failed", state.error)
+			Logger.w("UiState", "Background refresh failed", state.error)
 			UiState.Success(data)
 		}
 	}

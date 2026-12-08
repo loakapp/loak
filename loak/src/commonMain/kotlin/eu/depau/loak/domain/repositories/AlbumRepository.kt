@@ -25,7 +25,8 @@ import kotlin.time.Clock
 class AlbumRepository(
 	private val albumDao: AlbumDao,
 	private val audioStore: AudioStore,
-	private val syncManager: SyncManager
+	private val syncManager: SyncManager,
+	private val dbRepository: DbRepository
 ) {
 	private suspend fun getLocalData(
 		listType: DomainAlbumListType,
@@ -55,7 +56,9 @@ class AlbumRepository(
 				filters.all { filter ->
 					when (filter) {
 						DomainFilter.Starred -> album.starredAt != null
-						DomainFilter.Downloaded -> downloadedSongIds != null && downloadedSongIds.containsAll(album.songs.map { it.id })
+						// an album the album list brought in has no songs yet: not downloaded
+						DomainFilter.Downloaded -> downloadedSongIds != null && album.songs.isNotEmpty() &&
+							downloadedSongIds.containsAll(album.songs.map { it.id })
 					}
 				}
 			}
@@ -63,12 +66,14 @@ class AlbumRepository(
 			.toImmutableList()
 	}
 
+	/** The album list from the server, without songs: an album's page fetches its own. */
 	private suspend fun refreshLocalData(
 		listType: DomainAlbumListType,
 		reversed: Boolean,
 		filters: Set<DomainFilter> = emptySet()
 	): ImmutableList<DomainAlbum> {
-		syncManager.pullLibrary().getOrThrow()
+		syncManager.sendQueued()
+		dbRepository.syncAlbums().getOrThrow()
 		return getLocalData(listType, reversed, filters)
 	}
 

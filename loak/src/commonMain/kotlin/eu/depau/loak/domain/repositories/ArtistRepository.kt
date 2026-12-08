@@ -60,6 +60,7 @@ class ArtistRepository(
 		listType: DomainArtistListType,
 		filters: Set<DomainFilter> = emptySet()
 	): ImmutableList<DomainArtist> {
+		syncManager.sendQueued()
 		dbRepository.syncArtists().getOrThrow()
 		return getLocalData(listType, filters)
 	}

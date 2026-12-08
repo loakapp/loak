@@ -99,6 +99,8 @@ fun AlbumListScreen(
 		)
 	}
 
+	// show the cache at once, then pick up server changes
+	LaunchedEffect(Unit) { viewModel.revalidate() }
 	val rootViewModel = koinInject<RootViewModel>()
 	LaunchedEffect(Unit) {
 		rootViewModel.events.collect { event ->

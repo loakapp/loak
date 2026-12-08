@@ -159,6 +159,7 @@ fun ExploreScreen() {
 		PullToRefreshBox(
 			onRefresh = { viewModel.refresh() },
 			finished = !state.loadingLibrary && !state.loadingMoods && !state.loadingSoundMap,
+			onlyWhenPulled = true,
 			modifier = Modifier
 				.padding(top = innerPadding.calculateTopPadding())
 				.background(MaterialTheme.colorScheme.surface)

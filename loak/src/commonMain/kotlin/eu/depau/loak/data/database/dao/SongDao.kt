@@ -73,6 +73,9 @@ interface SongDao {
 	@Query("SELECT COUNT(*) FROM SongEntity WHERE starredAt IS NOT NULL")
 	suspend fun getStarredSongCount(): Int
 
+	@Query("SELECT songId FROM SongEntity WHERE starredAt IS NOT NULL")
+	suspend fun getStarredSongIds(): List<String>
+
 	/**
 	 * Ids of the songs a shelf can act on: anything played, starred or rated. Reading only the
 	 * ids keeps this cheap on a big library — a shelf that needs the songs themselves asks for

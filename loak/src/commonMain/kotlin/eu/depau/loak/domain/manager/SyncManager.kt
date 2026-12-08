@@ -153,6 +153,12 @@ class SyncManager(
 	}
 
 	/**
+	 * Sends the changes queued offline before a page refreshes from the server, so its answer
+	 * doesn't undo them (a star given offline coming back unstarred). Waits for a running pull.
+	 */
+	suspend fun sendQueued() = syncMutex.withLock { processQueue() }
+
+	/**
 	 * Full library pull. Concurrent callers (periodic check, manual sync, pull-to-refresh)
 	 * join the run in progress instead of starting another one.
 	 */

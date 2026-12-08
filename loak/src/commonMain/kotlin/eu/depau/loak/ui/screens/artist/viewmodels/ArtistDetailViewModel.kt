@@ -84,6 +84,10 @@ class ArtistDetailViewModel(
 
 	val scrollState = ScrollState(initial = 0)
 
+	/** The page is asking the server for the artist's albums: its refresh indicator turns. */
+	val refreshing: StateFlow<Boolean>
+		field = MutableStateFlow(false)
+
 	init {
 		loadArtistData()
 		// the artists list fetches artists ahead of the library sync: an artist opened
@@ -91,6 +95,22 @@ class ArtistDetailViewModel(
 		viewModelScope.launch {
 			syncManager.syncState.map { it.isSyncing }.distinctUntilChanged().drop(1)
 				.collect { syncing -> if (!syncing) loadArtistData() }
+		}
+		refresh()
+	}
+
+	/**
+	 * Fetches the artist's albums from the server, then shows them: on opening, and on a pull.
+	 * New albums get their songs when opened; albums removed wait for the next full pull.
+	 */
+	fun refresh() {
+		if (refreshing.value || !isOnline.value) return
+		viewModelScope.launch {
+			refreshing.value = true
+			repository.syncArtistAlbums(artistId)
+				.onSuccess { loadArtistData() }
+				.onFailure { Logger.w("ArtistDetailViewModel", "couldn't refresh the albums", it) }
+			refreshing.value = false
 		}
 	}
 

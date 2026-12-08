@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +91,12 @@ fun StarredScreen() {
 
 	val player = koinInject<MediaPlayerViewModel>()
 
+	// show the cache at once, then pick up stars set on other devices
+	LaunchedEffect(Unit) {
+		albumsViewModel.revalidate()
+		artistsViewModel.revalidate()
+		songsViewModel.revalidate()
+	}
 
 	Scaffold(
 		topBar = { NestedTopBar({ Text(stringResource(Res.string.title_starred)) }) },

@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -86,12 +89,17 @@ fun RefreshIcon(slot: RefreshSlot) {
 	)
 }
 
+/**
+ * Pull to refresh, with its haptics. [indicatorTop] moves the indicator down, for content that
+ * draws under a transparent top bar.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PullToRefreshBox(
 	isRefreshing: Boolean,
 	onRefresh: () -> Unit,
 	modifier: Modifier = Modifier,
+	indicatorTop: Dp = 0.dp,
 	state: PullToRefreshState = rememberPullToRefreshState(),
 	content: @Composable BoxScope.() -> Unit
 ) {
@@ -137,7 +145,7 @@ fun PullToRefreshBox(
 		enabled = !mouseInUse,
 		indicator = {
 			Box(
-				Modifier.align(Alignment.TopCenter).graphicsLayer {
+				Modifier.align(Alignment.TopCenter).padding(top = indicatorTop).graphicsLayer {
 					val scaleFraction = if (isRefreshing) 1f
 					else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
 					scaleX = scaleFraction
@@ -151,27 +159,35 @@ fun PullToRefreshBox(
 	)
 }
 
+/**
+ * A refresh the screen's state drives: the indicator turns while not [finished], however the
+ * refresh started (a pull, the refresh button, or the screen refreshing itself on opening), and
+ * gives the same haptic when it's done. [onlyWhenPulled] limits it to pulls, for screens whose
+ * loading on opening isn't a refresh (Home, with its own sync box).
+ */
 @Composable
 fun PullToRefreshBox(
 	onRefresh: () -> Unit,
 	finished: Boolean,
 	modifier: Modifier = Modifier,
 	key: Any? = finished,
+	onlyWhenPulled: Boolean = false,
 	state: PullToRefreshState = rememberPullToRefreshState(),
 	content: @Composable BoxScope.() -> Unit
 ) {
-	var isRefreshing by remember { mutableStateOf(false) }
+	// set from the pull until the state catches up, so the indicator doesn't spring back
+	var pulled by remember { mutableStateOf(false) }
 
 	LaunchedEffect(key) {
 		if (finished) {
-			isRefreshing = false
+			pulled = false
 		}
 	}
 
 	PullToRefreshBox(
-		isRefreshing = isRefreshing,
+		isRefreshing = pulled || !onlyWhenPulled && !finished,
 		onRefresh = {
-			isRefreshing = true
+			pulled = true
 			onRefresh()
 		},
 		modifier = modifier,

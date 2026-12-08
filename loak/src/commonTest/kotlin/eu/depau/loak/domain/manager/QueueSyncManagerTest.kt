@@ -57,6 +57,8 @@ class QueueSyncManagerTest {
 			byId.values.drop(offset).take(limit)
 		override suspend fun getSongCount(): Int = byId.size
 		override suspend fun getStarredSongCount(): Int = byId.values.count { it.starredAt != null }
+		override suspend fun getStarredSongIds() =
+			byId.values.filter { it.starredAt != null }.map { it.songId }
 		override suspend fun getSongsByAlbumId(albumId: String): List<SongEntity> = emptyList()
 		override suspend fun getSongsByAlbumIds(albumIds: List<String>): List<SongEntity> =
 			emptyList()

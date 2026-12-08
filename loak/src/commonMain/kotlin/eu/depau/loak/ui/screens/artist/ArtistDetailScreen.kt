@@ -93,6 +93,7 @@ import eu.depau.loak.ui.components.common.SongRow
 import eu.depau.loak.ui.components.dialogs.BulkDownloadDialog
 import eu.depau.loak.ui.components.layouts.ArtCarousel
 import eu.depau.loak.ui.components.layouts.ArtCarouselItem
+import eu.depau.loak.ui.components.layouts.PullToRefreshBox
 import eu.depau.loak.ui.components.layouts.RootBottomBar
 import eu.depau.loak.ui.components.sheets.CollectionSheet
 import eu.depau.loak.ui.core.UiState
@@ -131,6 +132,7 @@ fun ArtistDetailScreen(
 	val backStack = LocalNavStack.current
 	val layoutDirection = LocalLayoutDirection.current
 	val artistState by viewModel.artistState.collectAsStateWithLifecycle()
+	val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
 	val starred by viewModel.starred.collectAsState()
 	val allDownloads by viewModel.allDownloads.collectAsStateWithLifecycle()
 	val downloadStatus by viewModel.collectionDownloadStatus()
@@ -226,205 +228,212 @@ fun ArtistDetailScreen(
 								}
 							}
 						)
-						Column(
-							modifier = Modifier
-								.fillMaxSize()
-								.verticalScroll(viewModel.scrollState),
-							verticalArrangement = Arrangement.spacedBy(12.dp),
-							horizontalAlignment = Alignment.CenterHorizontally
+						// the page draws under the transparent top bar: the indicator goes below it
+						PullToRefreshBox(
+							isRefreshing = refreshing,
+							onRefresh = viewModel::refresh,
+							indicatorTop = contentPadding.calculateTopPadding()
 						) {
-							ArtistDetailScreenHeading(
-								artistName = state.artist.name,
-								coverArtId = state.artist.coverArtId,
-								subtitle = state.artist.biography,
-								lastfm = state.artist.lastFmUrl,
-								innerPadding = contentPadding,
-								scrolled = scrolled
-							)
-							ArtistActionButtons(
-								onPlay = { viewModel.playArtistAlbums(player) },
-								onMix = { player.playInstantMix(state.artist.id, state.artist.name) },
-								onDownload = {
-									showDownloadDialog = true
-								},
-								onCancelDownload = {
-									state.albums.forEach { album ->
-										downloadManager.cancelCollectionDownload(album)
-									}
-								},
-								onDeleteDownload = {
-									state.albums.forEach { album ->
-										downloadManager.deleteDownloadedCollection(album)
-									}
-									snackBarManager.notify(Res.string.notice_deleted_download)
-								},
-								downloadStatus = downloadStatus,
-								playEnabled = state.albums.isNotEmpty() &&
-									LocalAvailability.current.collection(state.artist.id),
-								modifier = Modifier.widthIn(max = 560.dp).padding(top = 8.dp)
-							)
 							Column(
 								modifier = Modifier
-									.fillMaxWidth()
-									.padding(
-										start = contentPadding.calculateStartPadding(
-											layoutDirection
-										)
-									)
-									.padding(
-										end = contentPadding.calculateEndPadding(
-											layoutDirection
-										)
-									),
+									.fillMaxSize()
+									.verticalScroll(viewModel.scrollState),
 								verticalArrangement = Arrangement.spacedBy(12.dp),
 								horizontalAlignment = Alignment.CenterHorizontally
 							) {
-								state.topSongs.takeIf { state.topSongs.isNotEmpty() }
-									?.let { songs ->
-										ShelfHeader(stringResource(Res.string.title_top_songs)) {
-											Row(verticalAlignment = Alignment.CenterVertically) {
-												SmallOutlinedButton(stringResource(Res.string.action_play_all)) {
-													viewModel.playTopSongs(player)
-												}
-												IconButton(onClick = dropUnlessResumed {
-													backStack.add(
-														Screen.SongList(
-															nested = true,
-															listType = DomainSongListType.ByArtist(state.artist.id)
-														)
-													)
-												}) {
-													Icon(
-														Icons.Outlined.ChevronForward,
-														stringResource(Res.string.action_see_all)
-													)
-												}
-											}
+								ArtistDetailScreenHeading(
+									artistName = state.artist.name,
+									coverArtId = state.artist.coverArtId,
+									subtitle = state.artist.biography,
+									lastfm = state.artist.lastFmUrl,
+									innerPadding = contentPadding,
+									scrolled = scrolled
+								)
+								ArtistActionButtons(
+									onPlay = { viewModel.playArtistAlbums(player) },
+									onMix = { player.playInstantMix(state.artist.id, state.artist.name) },
+									onDownload = {
+										showDownloadDialog = true
+									},
+									onCancelDownload = {
+										state.albums.forEach { album ->
+											downloadManager.cancelCollectionDownload(album)
 										}
-										// like Home's Quick picks: pages of four rows on phones, two columns of
-										// two on wide windows
-										val expanded = LocalPlatformContext.current.isExpanded()
-										val rows = if (expanded) 2 else 4
-										BoxWithConstraints(Modifier.fillMaxWidth()) {
-											val rowWidth = if (expanded) (maxWidth - 32.dp) / 2 else maxWidth - 64.dp
-											HorizontalScrollArrows(
-												canScrollBackward = gridState.canScrollBackward,
-												canScrollForward = gridState.canScrollForward,
-												onBackward = { gridState.pageBy(-1) },
-												onForward = { gridState.pageBy(1) }
-											) {
-												LazyHorizontalGrid(
-													rows = GridCells.Fixed(rows),
-													state = gridState,
-													flingBehavior = rememberSnapFlingBehavior(lazyGridState = gridState),
-													contentPadding = PaddingValues(horizontal = 4.dp),
-													modifier = Modifier
-														.fillMaxWidth()
-														.height(80.dp * rows)
-														.verticalWheelToParent()
-												) {
-													itemsIndexed(songs) { index, song ->
-														val download =
-															allDownloads.find { it.songId == song.id }
-														SongRow(
-															modifier = Modifier.width(rowWidth),
-															song = song,
-															onClick = {
-																if (playerState.currentSong?.id != song.id) {
-																	viewModel.playTopSongs(player, index)
-																} else {
-																	player.togglePlay()
-																}
-															},
-															download = download,
-															// sideways-scrolling: a swipe scrolls the list
-															swipeable = false
+									},
+									onDeleteDownload = {
+										state.albums.forEach { album ->
+											downloadManager.deleteDownloadedCollection(album)
+										}
+										snackBarManager.notify(Res.string.notice_deleted_download)
+									},
+									downloadStatus = downloadStatus,
+									playEnabled = state.albums.isNotEmpty() &&
+										LocalAvailability.current.collection(state.artist.id),
+									modifier = Modifier.widthIn(max = 560.dp).padding(top = 8.dp)
+								)
+								Column(
+									modifier = Modifier
+										.fillMaxWidth()
+										.padding(
+											start = contentPadding.calculateStartPadding(
+												layoutDirection
+											)
+										)
+										.padding(
+											end = contentPadding.calculateEndPadding(
+												layoutDirection
+											)
+										),
+									verticalArrangement = Arrangement.spacedBy(12.dp),
+									horizontalAlignment = Alignment.CenterHorizontally
+								) {
+									state.topSongs.takeIf { state.topSongs.isNotEmpty() }
+										?.let { songs ->
+											ShelfHeader(stringResource(Res.string.title_top_songs)) {
+												Row(verticalAlignment = Alignment.CenterVertically) {
+													SmallOutlinedButton(stringResource(Res.string.action_play_all)) {
+														viewModel.playTopSongs(player)
+													}
+													IconButton(onClick = dropUnlessResumed {
+														backStack.add(
+															Screen.SongList(
+																nested = true,
+																listType = DomainSongListType.ByArtist(state.artist.id)
+															)
+														)
+													}) {
+														Icon(
+															Icons.Outlined.ChevronForward,
+															stringResource(Res.string.action_see_all)
 														)
 													}
 												}
 											}
+											// like Home's Quick picks: pages of four rows on phones, two columns of
+											// two on wide windows
+											val expanded = LocalPlatformContext.current.isExpanded()
+											val rows = if (expanded) 2 else 4
+											BoxWithConstraints(Modifier.fillMaxWidth()) {
+												val rowWidth = if (expanded) (maxWidth - 32.dp) / 2 else maxWidth - 64.dp
+												HorizontalScrollArrows(
+													canScrollBackward = gridState.canScrollBackward,
+													canScrollForward = gridState.canScrollForward,
+													onBackward = { gridState.pageBy(-1) },
+													onForward = { gridState.pageBy(1) }
+												) {
+													LazyHorizontalGrid(
+														rows = GridCells.Fixed(rows),
+														state = gridState,
+														flingBehavior = rememberSnapFlingBehavior(lazyGridState = gridState),
+														contentPadding = PaddingValues(horizontal = 4.dp),
+														modifier = Modifier
+															.fillMaxWidth()
+															.height(80.dp * rows)
+															.verticalWheelToParent()
+													) {
+														itemsIndexed(songs) { index, song ->
+															val download =
+																allDownloads.find { it.songId == song.id }
+															SongRow(
+																modifier = Modifier.width(rowWidth),
+																song = song,
+																onClick = {
+																	if (playerState.currentSong?.id != song.id) {
+																		viewModel.playTopSongs(player, index)
+																	} else {
+																		player.togglePlay()
+																	}
+																},
+																download = download,
+																// sideways-scrolling: a swipe scrolls the list
+																swipeable = false
+															)
+														}
+													}
+												}
+											}
 										}
-									}
-								ArtCarousel(
-									stringResource(Res.string.title_albums),
-									state.albums.sortedByDescending { album -> album.playCount }
-										.toImmutableList()
-								) { album ->
-									val albumDownloadStatus by downloadManager
-										.getCollectionDownloadStatus(album.songs.map { it.id })
-										.collectAsState(initial = DownloadStatus.NOT_DOWNLOADED)
-									ArtCarouselItem(
-										coverArtId = album.coverArtId,
-										title = album.name ?: "[unknown album]",
-										contentDescription = null,
-										onSelect = { viewModel.selectAlbum(album) },
-										onClick = dropUnlessResumed {
-											backStack.add(
-												Screen.CollectionDetail(
-													album.id,
-													"artist"
+									ArtCarousel(
+										stringResource(Res.string.title_albums),
+										state.albums.sortedByDescending { album -> album.playCount }
+											.toImmutableList()
+									) { album ->
+										val albumDownloadStatus by downloadManager
+											.getCollectionDownloadStatus(album.songs.map { it.id })
+											.collectAsState(initial = DownloadStatus.NOT_DOWNLOADED)
+										ArtCarouselItem(
+											coverArtId = album.coverArtId,
+											title = album.name ?: "[unknown album]",
+											contentDescription = null,
+											onSelect = { viewModel.selectAlbum(album) },
+											onClick = dropUnlessResumed {
+												backStack.add(
+													Screen.CollectionDetail(
+														album.id,
+														"artist"
+													)
 												)
+											}
+										)
+										if (selectedAlbum == album) {
+											CollectionSheet(
+												onDismissRequest = { viewModel.clearAlbumSelection() },
+												collection = album,
+												starred = selectedAlbumIsStarred,
+												onShare = { shareId = album.id },
+												onPlayNext = { player.playNext(album) },
+												onAddToQueue = { player.addToQueue(album) },
+												onSetStarred = { viewModel.starAlbum(!selectedAlbumIsStarred) },
+												onAddAllToPlaylist = { playlistDialogShown = true },
+												downloadStatus = albumDownloadStatus,
+												onDownloadAll = {
+													scope.launch {
+														downloadManager.downloadCollection(album)
+														snackBarManager.notify(Res.string.notice_download_started)
+													}
+												},
+												onCancelDownloadAll = {
+													scope.launch {
+														album.songs.forEach {
+															downloadManager.cancelDownload(
+																it.id
+															)
+														}
+													}
+												},
+												onDeleteDownloadAll = {
+													scope.launch {
+														downloadManager.deleteDownloadedCollection(album)
+														snackBarManager.notify(Res.string.notice_deleted_download)
+													}
+												},
+												rating = selectedAlbumRating,
+												onSetRating = { viewModel.rateSelectedAlbum(it) }
 											)
 										}
-									)
-									if (selectedAlbum == album) {
-										CollectionSheet(
-											onDismissRequest = { viewModel.clearAlbumSelection() },
-											collection = album,
-											starred = selectedAlbumIsStarred,
-											onShare = { shareId = album.id },
-											onPlayNext = { player.playNext(album) },
-											onAddToQueue = { player.addToQueue(album) },
-											onSetStarred = { viewModel.starAlbum(!selectedAlbumIsStarred) },
-											onAddAllToPlaylist = { playlistDialogShown = true },
-											downloadStatus = albumDownloadStatus,
-											onDownloadAll = {
-												scope.launch {
-													downloadManager.downloadCollection(album)
-													snackBarManager.notify(Res.string.notice_download_started)
-												}
-											},
-											onCancelDownloadAll = {
-												scope.launch {
-													album.songs.forEach {
-														downloadManager.cancelDownload(
-															it.id
-														)
-													}
-												}
-											},
-											onDeleteDownloadAll = {
-												scope.launch {
-													downloadManager.deleteDownloadedCollection(album)
-													snackBarManager.notify(Res.string.notice_deleted_download)
-												}
-											},
-											rating = selectedAlbumRating,
-											onSetRating = { viewModel.rateSelectedAlbum(it) }
+									}
+									if (state.similarArtists.isEmpty()) return@Column
+									ArtCarousel(
+										stringResource(Res.string.title_similar_artists),
+										state.similarArtists.toImmutableList()
+									) { artist ->
+										ArtCarouselItem(
+											coverArtId = artist.coverArtId,
+											title = artist.name,
+											subtitle = pluralStringResource(
+												Res.plurals.count_albums,
+												artist.albumCount,
+												artist.albumCount
+											),
+											contentDescription = null,
+											onClick = dropUnlessResumed {
+												backStack.add(Screen.ArtistDetail(artist.id))
+											}
 										)
 									}
 								}
-								if (state.similarArtists.isEmpty()) return@Column
-								ArtCarousel(
-									stringResource(Res.string.title_similar_artists),
-									state.similarArtists.toImmutableList()
-								) { artist ->
-									ArtCarouselItem(
-										coverArtId = artist.coverArtId,
-										title = artist.name,
-										subtitle = pluralStringResource(
-											Res.plurals.count_albums,
-											artist.albumCount,
-											artist.albumCount
-										),
-										contentDescription = null,
-										onClick = dropUnlessResumed {
-											backStack.add(Screen.ArtistDetail(artist.id))
-										}
-									)
-								}
+								Spacer(Modifier.height(contentPadding.calculateBottomPadding()))
 							}
-							Spacer(Modifier.height(contentPadding.calculateBottomPadding()))
 						}
 					}
 				}

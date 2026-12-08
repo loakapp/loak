@@ -25,6 +25,7 @@ import eu.depau.loak.domain.models.toBitmask
 import eu.depau.loak.domain.models.toDomainFilters
 import eu.depau.loak.domain.repositories.SongRepository
 import eu.depau.loak.ui.core.UiState
+import eu.depau.loak.ui.core.inBackground
 
 class SongListViewModel(
 	/** Null: the library's songs list, which starts from (and remembers) the last chosen sort. */
@@ -79,14 +80,24 @@ class SongListViewModel(
 		}
 	}
 
-	fun refreshSongs(fullRefresh: Boolean) {
+	/**
+	 * Starred songs: shows the cache, then which songs are starred on the server, when online.
+	 * Any other list of songs would need a full pull, so it refreshes only when pulled.
+	 */
+	fun revalidate() {
+		if (DomainFilter.Starred in selectedFilters.value && isOnline.value) {
+			refreshSongs(fullRefresh = true, background = true)
+		}
+	}
+
+	fun refreshSongs(fullRefresh: Boolean, background: Boolean = false) {
 		viewModelScope.launch {
 			repository.getSongsFlow(
 				fullRefresh,
 				selectedSorting.value,
 				selectedReversed.value,
 				selectedFilters.value
-			).collect {
+			).let { if (background) it.inBackground() else it }.collect {
 				songsState.value = it
 			}
 		}

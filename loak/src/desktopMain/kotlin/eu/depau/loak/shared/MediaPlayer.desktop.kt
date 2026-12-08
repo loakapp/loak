@@ -44,6 +44,7 @@ import eu.depau.loak.ui.core.PlayerUiState
 import eu.depau.loak.util.Logger
 import eu.depau.loak.util.decibelsToLinear
 import eu.depau.loak.util.effectiveGain
+import eu.depau.loak.util.sliderToAmplitude
 import kotlin.time.Duration.Companion.milliseconds
 import dev.nucleusframework.rodio.PlaybackCallback
 import dev.nucleusframework.rodio.PlaybackEvent
@@ -186,7 +187,7 @@ class DesktopMediaPlayerViewModel(
 	}
 
 	private suspend fun applyVolume() {
-		rodio.setVolume(volume.value * replayGainMultiplier())
+		rodio.setVolume(volume.value.sliderToAmplitude() * replayGainMultiplier())
 	}
 
 	private fun onMediaControlEvent(event: MediaControlEvent) {

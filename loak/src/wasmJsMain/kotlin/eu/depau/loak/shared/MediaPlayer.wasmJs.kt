@@ -26,6 +26,7 @@ import eu.depau.loak.domain.repositories.PlayerStateRepository
 import eu.depau.loak.domain.repositories.SongRepository
 import eu.depau.loak.ui.core.PlayerUiState
 import eu.depau.loak.util.Logger
+import eu.depau.loak.util.sliderToAmplitude
 import eu.depau.loak.web.BrowserMediaSession
 import eu.depau.loak.web.playAudio
 
@@ -64,7 +65,7 @@ class WebMediaPlayerViewModel(
 	override fun setVolume(value: Float) {
 		val v = value.coerceIn(0f, 1f)
 		volume.value = v
-		audio.volume = v.toDouble()
+		audio.volume = v.sliderToAmplitude().toDouble()
 		preferenceManager.playerVolume = v
 	}
 
@@ -85,7 +86,7 @@ class WebMediaPlayerViewModel(
 	)
 
 	init {
-		audio.volume = volume.value.toDouble()
+		audio.volume = volume.value.sliderToAmplitude().toDouble()
 		setupAudioListeners()
 		setupMediaSession()
 		startProgressObserver()

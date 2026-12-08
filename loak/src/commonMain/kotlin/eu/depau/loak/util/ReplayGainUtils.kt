@@ -15,3 +15,6 @@ fun DomainReplayGain.effectiveGain(mode: ReplayGainMode = ReplayGainMode.Track):
 fun Float.decibelsToLinear(): Float {
 	return 10.0f.pow(this / 20.0f)
 }
+
+/** A volume slider's position as an amplitude: cubic, so equal steps sound equally loud. */
+fun Float.sliderToAmplitude(): Float = this * this * this

@@ -45,6 +45,7 @@ import dev.zt64.subsonic.api.model.SubsonicException
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -224,7 +225,8 @@ class SyncManager(
 			sinceLastPull = sinceLastPull,
 			scanCount = scan?.count,
 			scanning = scan?.scanning == true,
-			lastScanCount = preferenceManager.lastScanCount
+			lastScanCount = preferenceManager.lastScanCount,
+			background = backgroundLibrarySync
 		)
 		data["full_pull"] = shouldPull
 		if (shouldPull) pullLibrary()
@@ -464,10 +466,23 @@ private val MAX_PULL_AGE = 24.hours
 private val BLIND_PULL_AGE = 6.hours
 
 /**
+ * Where a daily background pull keeps the library fresh, the app only pulls itself once the
+ * last pull is this old: the background one hasn't run for days (never on the charger).
+ */
+private val STALE_PULL_AGE = 3.days
+
+/**
+ * Whether the platform pulls the library daily in the background (Android: on the charger, on
+ * Wi-Fi), so the open app only pulls when the library changed or [STALE_PULL_AGE] passed.
+ */
+internal expect val backgroundLibrarySync: Boolean
+
+/**
  * Whether the periodic check should run a full library pull.
- * Never on metered networks (except the first sync), nor while the server is scanning.
+ * Never on metered networks (except the first sync), nor while the server is scanning. With a
+ * [background] daily pull, only a changed library or a stale one is pulled in the foreground.
  * ponytail: change detection is the scan's song count only (the API model has no lastScan),
- * so tag edits wait for [MAX_PULL_AGE].
+ * so tag edits wait for the next age-based pull.
  */
 internal fun shouldPullLibrary(
 	libraryEmpty: Boolean,
@@ -475,10 +490,12 @@ internal fun shouldPullLibrary(
 	sinceLastPull: Duration,
 	scanCount: Int?, // null: getScanStatus unsupported
 	scanning: Boolean,
-	lastScanCount: Int
+	lastScanCount: Int,
+	background: Boolean
 ): Boolean = when {
 	libraryEmpty -> true
 	metered || scanning -> false
+	background -> scanCount != null && scanCount != lastScanCount || sinceLastPull > STALE_PULL_AGE
 	scanCount == null -> sinceLastPull > BLIND_PULL_AGE
 	else -> scanCount != lastScanCount || sinceLastPull > MAX_PULL_AGE
 }

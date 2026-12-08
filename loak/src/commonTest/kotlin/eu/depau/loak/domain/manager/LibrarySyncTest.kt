@@ -20,8 +20,9 @@ class LibrarySyncTest {
 		lastCount: Int = 100,
 		metered: Boolean = false,
 		empty: Boolean = false,
-		scanning: Boolean = false
-	) = shouldPullLibrary(empty, metered, since, scanCount, scanning, lastCount)
+		scanning: Boolean = false,
+		background: Boolean = false
+	) = shouldPullLibrary(empty, metered, since, scanCount, scanning, lastCount, background)
 
 	@Test
 	fun shouldPull() {
@@ -33,6 +34,16 @@ class LibrarySyncTest {
 		assertFalse(pull(lastCount = 99, scanning = true), "scanning")
 		assertFalse(pull(scanCount = null), "no scan status, recent")
 		assertTrue(pull(scanCount = null, since = 7.hours), "no scan status, old")
+	}
+
+	@Test
+	fun shouldPullWithABackgroundSync() {
+		assertFalse(pull(since = 25.hours, background = true), "a day old: the background pull's job")
+		assertTrue(pull(lastCount = 99, background = true), "new music still pulls at once")
+		assertTrue(pull(since = 73.hours, background = true), "stale: the background pull didn't run")
+		assertFalse(pull(scanCount = null, since = 7.hours, background = true), "no scan status, fresh")
+		assertTrue(pull(empty = true, background = true), "first sync")
+		assertFalse(pull(lastCount = 99, metered = true, background = true), "never on metered")
 	}
 
 	@Test

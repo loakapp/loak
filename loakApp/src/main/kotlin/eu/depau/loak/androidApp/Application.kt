@@ -17,6 +17,7 @@ import eu.depau.loak.di.ResourceProvider
 import eu.depau.loak.di.initKoin
 import eu.depau.loak.di.initializeSentry
 import eu.depau.loak.domain.manager.scheduleDownloads
+import eu.depau.loak.domain.manager.scheduleLibrarySync
 import kotlin.system.exitProcess
 
 class Application : android.app.Application() {
@@ -57,6 +58,7 @@ class Application : android.app.Application() {
 			androidLogger()
 		}
 		scheduleDownloads(this)
+		scheduleLibrarySync(this)
 		addSentryBreadcrumb("startup", "koin_ready")
 
 		// Android Automotive draws media apps itself: there the icon opens the car's media app

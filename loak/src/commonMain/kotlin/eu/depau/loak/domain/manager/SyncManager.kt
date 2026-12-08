@@ -52,7 +52,10 @@ import kotlin.time.Instant
 
 data class SyncState(
 	val isSyncing: Boolean = false,
-	/** The pull started with an empty library: what's in the cache meanwhile is partial. */
+	/**
+	 * The pull started with an empty library: what's in the cache meanwhile is partial. Stays
+	 * set after a failed pull, which leaves the library just as partial.
+	 */
 	val initial: Boolean = false,
 	val progress: Float = 0f,
 	val message: StringResource = Res.string.info_status_idle,
@@ -267,7 +270,8 @@ class SyncManager(
 		syncState.update {
 			it.copy(
 				isSyncing = false,
-				initial = false,
+				// a failed first pull leaves no library: Home shows that as an error, not a warning
+				initial = it.initial && result.isFailure,
 				message = Res.string.info_status_idle,
 				failure = result.exceptionOrNull()?.let {
 					// timeouts, refused connections, a proxy's 5xx: the server didn't answer

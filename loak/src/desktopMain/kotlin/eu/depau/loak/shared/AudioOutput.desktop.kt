@@ -5,6 +5,7 @@ import dev.nucleusframework.rodio.RodioPlayer
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -106,35 +107,51 @@ internal class AudioOutput(private val callback: PlaybackCallback) {
 
 	/** Takes a remote stream, optionally asked of the server [startAtMs] into the song. */
 	suspend fun playUrl(url: String, loop: Boolean, startAtMs: Long = 0L) {
-		startSource { open().playUrl(url, loop) }
+		startSource(STREAM_TIMED_OUT) { it.playUrl(url, loop) }
 		startOffsetMs = startAtMs
 	}
 
 	/** Takes a local file: it is seekable, so it starts at the beginning and [seekToMs] moves it. */
 	suspend fun playFile(path: String, loop: Boolean) {
-		startSource { open().playFile(path, loop) }
+		startSource(OUTPUT_TIMED_OUT) { it.playFile(path, loop) }
 		startOffsetMs = 0L
 	}
 
 	suspend fun playRadio(url: String) {
-		startSource { open().playRadio(url) }
+		startSource(STREAM_TIMED_OUT) { it.playRadio(url) }
 		startOffsetMs = 0L
 	}
 
 	/**
-	 * Hands [block] a source, failing the start if the output doesn't take it in time. A start
-	 * parked in the native library does come back in the end, and then it takes its source: the
-	 * player pauses the output right after failing, and that pause queues behind the parked call,
-	 * so what it took is normally silenced before it can be heard. If the parking was in the
-	 * player's own creation, there was nothing to pause yet — the source then plays late, under a
-	 * UI that says paused, until the next play/pause press resyncs it.
-	 *
-	 * ponytail: that late start is left alone. If it ever shows up as "audio plays from nowhere",
-	 * give the output a generation counter, bumped by [close], and drop sources from older ones.
+	 * Bumped by every start, by every start given up on and by [close]: a start that comes back
+	 * to a newer one than its own drops the source it took.
 	 */
-	private suspend fun startSource(block: () -> Unit) {
-		if (callWithin(START_TIMEOUT_MS, block) == null) {
-			throw IllegalStateException("the audio output is not responding")
+	private val generation = AtomicInteger()
+
+	/** Held by a start from taking its source until it has checked it may keep it. */
+	private val startLock = Any()
+
+	/**
+	 * Hands [block] a source, failing the start with [timeoutMessage] if the output doesn't take
+	 * it in time. A start parked in the native library (a server slow to answer, a stalled stream
+	 * holding the engine's lock) does come back in the end and takes its source: by then the
+	 * player has failed it, or moved on to another song, so it drops that source instead of
+	 * playing a song the UI doesn't show. Starts take [startLock] so a newer start can't take its
+	 * source between an older one's taking and dropping its own.
+	 */
+	private suspend fun startSource(timeoutMessage: String, block: (RodioPlayer) -> Unit) {
+		val mine = generation.incrementAndGet()
+		val started = callWithin(START_TIMEOUT_MS) {
+			synchronized(startLock) {
+				if (generation.get() != mine) return@synchronized
+				val player = open()
+				block(player)
+				if (generation.get() != mine) player.clear()
+			}
+		}
+		if (started == null) {
+			generation.compareAndSet(mine, mine + 1)
+			throw IllegalStateException(timeoutMessage)
 		}
 	}
 
@@ -187,6 +204,7 @@ internal class AudioOutput(private val callback: PlaybackCallback) {
 	fun close() {
 		player?.let { owner.execute { it.close() } }
 		player = null
+		generation.incrementAndGet()
 		startOffsetMs = 0L
 	}
 
@@ -196,5 +214,9 @@ internal class AudioOutput(private val callback: PlaybackCallback) {
 
 		/** A start opens a file or a connection, but a healthy one never takes this long. */
 		const val START_TIMEOUT_MS = 10_000L
+
+		/** A stream mostly parks the start on the server, or on a stalled stream before it. */
+		const val STREAM_TIMED_OUT = "the stream didn't start in time"
+		const val OUTPUT_TIMED_OUT = "the audio output is not responding"
 	}
 }

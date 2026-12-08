@@ -134,6 +134,19 @@ class SessionManagerLoginTest {
 	}
 
 	@Test
+	fun proxyErrorPageIsAnHttpError() = runTest {
+		// a reverse proxy in front of a server that's down: HTML, not a Subsonic answer
+		val engine = MockEngine { respond("<html>Bad Gateway</html>", HttpStatusCode.BadGateway) }
+		val session = sessionManager(settings(), engine)
+
+		val error = assertFailsWith<LoginFailureException> {
+			session.login("https://server.example", "alice", "secret")
+		}
+
+		assertEquals(LoginFailureReason.HTTP_ERROR, error.reason)
+	}
+
+	@Test
 	fun classifiesCommonConnectionFailures() {
 		val failures = listOf(
 			UnknownHostException() to LoginFailureReason.SERVER_NOT_FOUND,

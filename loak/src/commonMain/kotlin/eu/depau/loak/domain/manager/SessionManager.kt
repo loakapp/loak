@@ -17,6 +17,8 @@ import dev.zt64.subsonic.api.model.User
 import dev.zt64.subsonic.client.SubsonicAuth
 import dev.zt64.subsonic.client.SubsonicClient
 import io.ktor.client.plugins.UserAgent
+import io.ktor.client.plugins.HttpResponseValidator
+import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
@@ -106,6 +108,11 @@ class SessionManager(
 		engine = httpEngine,
 		clientConfig = {
 			fetchErrorsAsExceptions()
+			// a proxy answering 5xx for a server that's down: fail as that, not as its error
+			// page that doesn't parse (LOAK-3M/3N)
+			HttpResponseValidator {
+				validateResponse { if (it.status.value >= 500) throw ServerResponseException(it, "") }
+			}
 			install(UserAgent) {
 				agent = CLIENT_NAME
 			}

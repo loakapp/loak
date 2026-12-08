@@ -154,7 +154,8 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 		"DiagnosticCoroutineContextException",
 		"ConnectException",
 		"SocketTimeoutException",
-		// Ktor's own timeouts (LOAK-2Q/38): the server was unreachable, as for the two above
+		// Ktor's own timeouts (LOAK-2Q/38): the server was unreachable, as for the two above;
+		// a 5xx is a proxy in front of a server that's down (LOAK-3M/3N)
 		"ConnectTimeoutException",
 		"HttpRequestTimeoutException",
 		"UnknownHostException",
@@ -162,6 +163,7 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 		"FetchException",
 		"ClosedByteChannelException",
 		"UnsupportedAudioFileException",
+		"ServerResponseException",
 		"ArtistNotFoundException" -> return true
 	}
 	val v = value ?: return false

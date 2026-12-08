@@ -23,6 +23,10 @@ import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.info_status_idle
 import eu.depau.loak.generated.resources.notice_offline_change_dropped
 import eu.depau.loak.generated.resources.notice_playlist_changed_on_server
+import eu.depau.loak.generated.resources.info_server_unreachable
+import eu.depau.loak.generated.resources.info_sync_failed_other
+import io.ktor.client.plugins.ServerResponseException
+import kotlinx.io.IOException
 import org.jetbrains.compose.resources.StringResource
 import eu.depau.loak.data.database.dao.AlbumDao
 import eu.depau.loak.data.database.dao.PlaylistDao
@@ -51,7 +55,9 @@ data class SyncState(
 	/** The pull started with an empty library: what's in the cache meanwhile is partial. */
 	val initial: Boolean = false,
 	val progress: Float = 0f,
-	val message: StringResource = Res.string.info_status_idle
+	val message: StringResource = Res.string.info_status_idle,
+	/** Why the last pull failed, until the next one starts; null when it didn't. */
+	val failure: StringResource? = null,
 )
 
 class SyncManager(
@@ -232,7 +238,7 @@ class SyncManager(
 		val startedAt = Clock.System.now()
 		val scan = scanStatus()
 		val initial = albumDao.getAlbumCount() == 0
-		syncState.update { it.copy(isSyncing = true, initial = initial) }
+		syncState.update { it.copy(isSyncing = true, initial = initial, failure = null) }
 
 		val result = repository.syncEverything { progress, message ->
 			syncState.update {
@@ -240,7 +246,6 @@ class SyncManager(
 			}
 		}
 
-		// TODO: error should show up in UI as snack bar or something
 		result.onSuccess {
 			preferenceManager.lastFullSyncTime = startedAt.toEpochMilliseconds()
 			preferenceManager.lastScanCount = scan?.count ?: -1
@@ -260,7 +265,17 @@ class SyncManager(
 		}
 
 		syncState.update {
-			it.copy(isSyncing = false, initial = false, message = Res.string.info_status_idle)
+			it.copy(
+				isSyncing = false,
+				initial = false,
+				message = Res.string.info_status_idle,
+				failure = result.exceptionOrNull()?.let {
+					// timeouts, refused connections, a proxy's 5xx: the server didn't answer
+					if (it is IOException || it is ServerResponseException) {
+						Res.string.info_server_unreachable
+					} else Res.string.info_sync_failed_other
+				},
+			)
 		}
 		result
 	}

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,26 +17,39 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.depau.loak.domain.manager.SyncManager
 import eu.depau.loak.domain.manager.SyncState
 import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_retry
 import eu.depau.loak.generated.resources.info_library_still_syncing
+import eu.depau.loak.generated.resources.title_sync_failed
 import eu.depau.loak.generated.resources.title_syncing_library
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** The library pull's progress, for the first sync after logging in. */
+/**
+ * The library pull's progress, or why the last one failed, with [onRetry] (when given) to pull
+ * again.
+ */
 @Composable
-fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier) {
+fun SyncingCard(sync: SyncState, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+	val failure = sync.failure?.takeIf { !sync.isSyncing }
 	Surface(
 		modifier = modifier.fillMaxWidth(),
 		shape = MaterialTheme.shapes.large,
-		color = MaterialTheme.colorScheme.secondaryContainer
+		color = if (failure != null) MaterialTheme.colorScheme.errorContainer
+		else MaterialTheme.colorScheme.secondaryContainer
 	) {
 		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			Text(
-				stringResource(Res.string.title_syncing_library),
+				stringResource(
+					if (failure != null) Res.string.title_sync_failed else Res.string.title_syncing_library
+				),
 				style = MaterialTheme.typography.titleMedium
 			)
-			Text(stringResource(sync.message), style = MaterialTheme.typography.bodyMedium)
-			LinearProgressIndicator(progress = { sync.progress }, modifier = Modifier.fillMaxWidth())
+			Text(stringResource(failure ?: sync.message), style = MaterialTheme.typography.bodyMedium)
+			if (failure == null) {
+				LinearProgressIndicator(progress = { sync.progress }, modifier = Modifier.fillMaxWidth())
+			} else if (onRetry != null) {
+				FilledTonalButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+			}
 		}
 	}
 }

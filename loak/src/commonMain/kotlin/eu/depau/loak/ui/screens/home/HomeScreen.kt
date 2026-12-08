@@ -248,12 +248,12 @@ fun HomeFeed(
 		horizontalArrangement = Arrangement.spacedBy(5.dp),
 		state = gridState
 	) {
-		// every shelf is built from the library cache: none until it's filled
-		if (sync.isSyncing && sync.initial) {
+		// a library pull in progress, or why the last one failed, above the shelves (built
+		// from what the cache holds so far; the first pull rebuilds them when it's done)
+		if (sync.isSyncing || sync.failure != null) {
 			item(key = "syncing", span = full) {
-				SyncingCard(sync, Modifier.padding(horizontal = 16.dp))
+				SyncingCard(sync, Modifier.padding(horizontal = 16.dp), onRetry = viewModel::retrySync)
 			}
-			return@LazyVerticalGrid
 		}
 		val speedDialLayout = when {
 			expanded -> SpeedDialLayout.Row

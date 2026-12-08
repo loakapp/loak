@@ -59,9 +59,9 @@ class HomeViewModel(
 	private val player: MediaPlayerViewModel,
 	private val snackBarManager: SnackBarManager,
 	sessionManager: SessionManager,
-	syncManager: SyncManager
+	private val syncManager: SyncManager
 ) : ViewModel() {
-	/** During the first sync Home shows its progress, not shelves from a partial library. */
+	/** The library pull's progress, or why the last one failed: shown above the shelves. */
 	val sync = syncManager.syncState
 
 	val state: StateFlow<HomeUiState>
@@ -102,6 +102,9 @@ class HomeViewModel(
 
 	/** Pull to refresh: reloads the library and builds new Quick picks. */
 	fun refresh() = refresh(reloadLibrary = true, rebuildPicks = true)
+
+	/** The last library pull failed: try again now. */
+	fun retrySync() = syncManager.triggerManualSync()
 
 	/** Home came back on screen: Quick picks get rebuilt if they're old. */
 	fun onShown() {

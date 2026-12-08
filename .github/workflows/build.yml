@@ -280,6 +280,18 @@ jobs:
           cp -R "$app_path" Payload/
           zip -qry "ios/$ipa_name" Payload
 
+      # what Sentry symbolicates iOS crashes with, the Kotlin code included (statically linked)
+      - name: Upload dSYMs to Sentry
+        if: github.event_name == 'push'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: loak
+          SENTRY_PROJECT: loak
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "SENTRY_AUTH_TOKEN unset: not uploading dSYMs"; exit 0; fi
+          npx --yes @sentry/cli@2.58.6 debug-files upload iosApp.xcarchive/dSYMs \
+            || echo "::warning::Sentry dSYM upload failed; this build's iOS crashes stay unsymbolicated"
+
       - name: Save konan
         if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

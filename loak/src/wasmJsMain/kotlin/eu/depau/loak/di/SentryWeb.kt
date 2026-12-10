@@ -33,7 +33,12 @@ internal actual fun setWebSentryEnabled(enabled: Boolean) {
 	val running = watchdog
 	if (enabled && running == null) {
 		val env = webSentryEnv()
-		sentryBrowserInit(webSentryOptions(SENTRY_DSN, LOAK_VERSION, SENTRY_BUILD_COMMIT, SENTRY_ENVIRONMENT, ::censorWebText, env))
+		sentryBrowserInit(
+			webSentryOptions(
+				SENTRY_DSN, LOAK_VERSION, SENTRY_BUILD_COMMIT, SENTRY_ENVIRONMENT, ::censorWebText,
+				env, sentryBrowserStackParser
+			)
+		)
 		onWebFeedback(sentryBrowserGetClient(), env)
 		watchdog = Worker("hang-watchdog.js").also {
 			startWatchdog(it, SENTRY_DSN, LOAK_VERSION, SENTRY_BUILD_COMMIT, SENTRY_ENVIRONMENT, env)
@@ -116,7 +121,7 @@ private fun censorWebText(raw: String): String =
 private external fun webSentryEnv(): JsAny
 
 @JsFun(
-	"""(dsn, release, dist, environment, censor, env) => ({
+	"""(dsn, release, dist, environment, censor, env, parseStack) => ({
 	dsn, release, dist, environment,
 	// No PII (v11's replacement for sendDefaultPii): no IP address, cookies,
 	// headers or URL query params.
@@ -133,7 +138,27 @@ private external fun webSentryEnv(): JsAny
 			request_body_size: d.request_body_size, response_body_size: d.response_body_size };
 		return Object.assign({}, crumb, { data });
 	},
-	beforeSend: (event) => {
+	beforeSend: (event, hint) => {
+		// Kotlin writes an exception's causes into its stack text ("Caused by: Type: message"),
+		// which Sentry's parser skips, frames aside: report them as the chain they are, or an
+		// uncaught coroutine exception shows only its wrapper (LOAK-3H)
+		const values = event.exception && event.exception.values;
+		const stack = hint && hint.originalException && hint.originalException.stack;
+		if (values && values.length === 1 && typeof stack === 'string') {
+			const [outer, ...causes] = stack.split(/\n\s*Caused by: /)
+				.map((part) => part.split(/\n\s*Suppressed: /)[0]);
+			if (causes.length) values[0].stacktrace = { frames: parseStack(outer) };
+			// innermost first, as Sentry chains them
+			for (const cause of causes) {
+				const [title, ...frames] = cause.split('\n');
+				const colon = title.indexOf(': ');
+				values.unshift({
+					type: colon < 0 ? title : title.slice(0, colon),
+					value: colon < 0 ? '' : title.slice(colon + 2),
+					stacktrace: { frames: parseStack(frames.join('\n')) },
+				});
+			}
+		}
 		// the user agent and client hints replace the request, which holds the page URL
 		const e = env();
 		event.request = e.request;
@@ -157,6 +182,7 @@ private external fun webSentryOptions(
 	environment: String,
 	censor: (String) -> String,
 	env: JsAny,
+	parseStack: JsAny,
 ): JsAny
 
 @JsFun(

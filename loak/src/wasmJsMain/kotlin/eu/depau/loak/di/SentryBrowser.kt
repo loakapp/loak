@@ -25,3 +25,6 @@ internal external fun sentryBrowserCaptureFeedback(params: JsAny, hint: JsAny): 
 
 @JsName("getClient")
 internal external fun sentryBrowserGetClient(): JsAny?
+
+@JsName("defaultStackParser")
+internal external val sentryBrowserStackParser: JsAny

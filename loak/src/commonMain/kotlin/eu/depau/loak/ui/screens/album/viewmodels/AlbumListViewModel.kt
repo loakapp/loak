@@ -80,7 +80,7 @@ class AlbumListViewModel(
 		}
 	}
 
-	/** Shows the cache, then updates it from the server when online, under the indicator. */
+	/** Shows the cache, then updates it from the server when online, without the indicator. */
 	fun revalidate() {
 		if (isOnline.value) refreshAlbums(fullRefresh = true, background = true)
 	}

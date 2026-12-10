@@ -76,16 +76,20 @@ class PlaylistRepository(
 		return sorted
 	}
 
+	/** [fetching] runs once changed playlists were found, before their songs are fetched. */
 	private suspend fun refreshLocalData(
 		listType: DomainPlaylistListType,
 		reversed: Boolean,
-		filters: Set<DomainFilter> = emptySet(),
-		withSongs: Boolean = true
+		filters: Set<DomainFilter>,
+		withSongs: Boolean,
+		fetching: suspend () -> Unit
 	): ImmutableList<DomainPlaylist> {
 		// one request per changed playlist, only on explicit refreshes; a playlist's own page
 		// updates its songs
 		if (withSongs) {
-			dbRepository.syncChangedPlaylists().getOrThrow().forEach { playlist ->
+			val changed = dbRepository.syncChangedPlaylists().getOrThrow()
+			if (changed.isNotEmpty()) fetching()
+			changed.forEach { playlist ->
 				dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
 			}
 		} else {
@@ -108,7 +112,10 @@ class PlaylistRepository(
 		if (fullRefresh) {
 			emit(UiState.Loading(data = localData))
 			try {
-				emit(UiState.Success(data = refreshLocalData(listType, reversed, filters, withSongs)))
+				val refreshed = refreshLocalData(listType, reversed, filters, withSongs) {
+					emit(UiState.Loading(data = localData, fetchingChanges = true))
+				}
+				emit(UiState.Success(data = refreshed))
 			} catch (error: Exception) {
 				emit(UiState.Error(error = error, data = localData))
 			}

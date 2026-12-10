@@ -186,13 +186,25 @@ class DbRepository(
 	 */
 	suspend fun syncChangedPlaylists(): Result<List<PlaylistEntity>> = runDbOp {
 		val known = playlistDao.getAllPlaylistEntities().associateBy { it.playlistId }
-		syncPlaylists().getOrThrow().filter {
-			// Room keeps millis; servers may send finer timestamps that would never match
-			known[it.playlistId]?.modifiedAt?.toEpochMilliseconds() !=
-				it.modifiedAt.toEpochMilliseconds()
-				|| playlistDao.getPlaylistSongCount(it.playlistId) != it.songCount
-		}
+		syncPlaylists().getOrThrow().filter { it.differsFrom(known[it.playlistId]) }
 	}
+
+	/**
+	 * Whether one playlist changed on the server since its songs were last fetched, storing
+	 * nothing: its page then fetches the songs. One gone from the server counts as changed
+	 * (fetching it removes it); one with local edits waiting to be sent doesn't.
+	 */
+	suspend fun playlistChanged(playlistId: String): Result<Boolean> = runDbOp {
+		if (playlistId in syncDao.pendingPlaylistIds()) return@runDbOp false
+		val remote = sessionManager.api.getPlaylists().find { it.id == playlistId }
+			?: return@runDbOp true
+		remote.toEntity().differsFrom(playlistDao.getPlaylistEntity(playlistId))
+	}
+
+	private suspend fun PlaylistEntity.differsFrom(cached: PlaylistEntity?) =
+		// Room keeps millis; servers may send finer timestamps that would never match
+		cached?.modifiedAt?.toEpochMilliseconds() != modifiedAt.toEpochMilliseconds() ||
+			playlistDao.getPlaylistSongCount(playlistId) != songCount
 
 	/** Every album the server lists, without songs: getAlbumList2, a page per 500 albums. */
 	private suspend fun albumSummaries(): List<ApiAlbum> {

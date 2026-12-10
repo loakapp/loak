@@ -166,7 +166,7 @@ fun PullToRefreshBox(
 
 /**
  * A refresh the screen's state drives: the indicator turns while not [finished], however the
- * refresh started (a pull, the refresh button, or the screen refreshing itself on opening), and
+ * refresh started (a pull, the refresh button, or changes the screen found on opening), and
  * gives the same haptic when it's done. [onlyWhenPulled] limits it to pulls, for screens whose
  * loading on opening isn't a refresh (Home, with its own sync box).
  */

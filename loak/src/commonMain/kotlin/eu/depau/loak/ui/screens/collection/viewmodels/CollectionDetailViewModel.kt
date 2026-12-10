@@ -131,7 +131,7 @@ class CollectionDetailViewModel(
 	/** Offline, [fullRefresh] is dropped: the songs as last seen, no failing server call. */
 	private suspend fun loadCollection(fullRefresh: Boolean, background: Boolean) {
 		run {
-			repository.getCollectionFlow(fullRefresh && isOnline.value, collectionId)
+			repository.getCollectionFlow(fullRefresh && isOnline.value, collectionId, background)
 				.let { if (background) it.inBackground { c -> c.songs.isEmpty() } else it }
 				.collect {
 					collectionState.value = it

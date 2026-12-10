@@ -35,33 +35,48 @@ class CollectionRepository(
 			?: throw Error("Collection ID $collectionId is neither a known album or playlist")
 	}
 
-	private suspend fun refreshLocalData(collectionId: String): DomainSongCollection {
+	/**
+	 * An album's songs as the server has them now (one request). A playlist's when [whenChanged]
+	 * is off or the server says it changed: [fetching] runs before they're fetched, after that
+	 * light check.
+	 */
+	private suspend fun refreshLocalData(
+		collectionId: String,
+		whenChanged: Boolean,
+		fetching: suspend () -> Unit
+	): DomainSongCollection {
 		when (val collection = getLocalData(collectionId)) {
 			is DomainAlbum -> {
 				val album = sessionManager.api.getAlbum(collection.id)
 				songDao.updateSongsByAlbumId(album.id, album.songs.map { it.toEntity() })
 				albumDao.insertAlbum(album.toEntity())
-				albumDao.getAlbumById(album.id)!!.toDomainModel()
 			}
 
 			is DomainPlaylist -> {
-				dbRepository.syncPlaylistSongs(collection.id).getOrThrow()
-				playlistDao.getPlaylistById(collection.id)!!.toDomainModel()
+				if (!whenChanged || dbRepository.playlistChanged(collection.id).getOrThrow()) {
+					fetching()
+					dbRepository.syncPlaylistSongs(collection.id).getOrThrow()
+				}
 			}
 		}
 		return getLocalData(collectionId)
 	}
 
+	/** [whenChanged]: a playlist fetches its songs only if it changed on the server. */
 	fun getCollectionFlow(
 		fullRefresh: Boolean,
-		collectionId: String
+		collectionId: String,
+		whenChanged: Boolean = false
 	): Flow<UiState<DomainSongCollection>> = flow {
 		val localData = runCatching { getLocalData(collectionId) }.getOrNull()
 		if (localData != null) {
 			if (fullRefresh) {
 				emit(UiState.Loading(data = localData))
 				try {
-					emit(UiState.Success(data = refreshLocalData(collectionId)))
+					val refreshed = refreshLocalData(collectionId, whenChanged) {
+						emit(UiState.Loading(data = localData, fetchingChanges = true))
+					}
+					emit(UiState.Success(data = refreshed))
 				} catch (error: Exception) {
 					emit(UiState.Error(error = error, data = localData))
 				}

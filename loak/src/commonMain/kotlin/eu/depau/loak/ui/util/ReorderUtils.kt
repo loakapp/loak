@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -75,11 +76,15 @@ fun rememberDraggableListState(
 ): DraggableListState {
 	val scope = rememberCoroutineScope()
 	val haptics = rememberHaptics()
+	// the state outlives this composition: read the callbacks of the latest one at each move,
+	// not the ones it was created with, which see the caller's state of back then (LOAK-3T)
+	val currentCanMove by rememberUpdatedState(canMove)
+	val currentOnMove by rememberUpdatedState(onMove)
 	val state = remember(lazyListState) {
 		DraggableListState(
 			listState = lazyListState,
-			canMove = canMove,
-			onMove = onMove,
+			canMove = { from, to -> currentCanMove(from, to) },
+			onMove = { from, to -> currentOnMove(from, to) },
 			scope = scope,
 			haptics = haptics
 		)

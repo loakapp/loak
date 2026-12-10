@@ -9,7 +9,12 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -67,6 +72,48 @@ class ReorderViewportTest {
 			assertEquals(0, listState.firstVisibleItemScrollOffset)
 			assertEquals(0, items[3])
 		}
+	}
+
+	@Test
+	fun movesReachTheListOfTheLatestComposition() = runDesktopComposeUiTest(400, 500) {
+		// like a playlist's reorder list: a new one once the songs load (LOAK-3T)
+		var loaded by mutableIntStateOf(0)
+		var shown = emptyList<Int>()
+		val listState = LazyListState()
+		setContent {
+			var rows by remember(loaded) {
+				mutableStateOf(if (loaded == 0) emptyList() else (0 until 20).toList())
+			}
+			shown = rows
+			val reorder = rememberDraggableListState(listState) { from, to ->
+				rows = rows.toMutableList().apply { add(to, removeAt(from)) }
+			}
+			CompositionLocalProvider(LocalPlatformContext provides DesktopTestContext) {
+				LazyColumn(state = listState) {
+					draggableItemsIndexed(
+						state = reorder,
+						items = rows,
+						key = { _, item -> item }
+					) { _, item, _ ->
+						Box(
+							Modifier
+								.fillMaxWidth()
+								.height(80.dp)
+								.testTag("row-$item")
+								.dragHandle(reorder, key = item)
+						)
+					}
+				}
+			}
+		}
+		runOnIdle { loaded = 1 }
+
+		onNodeWithTag("row-0").performTouchInput {
+			swipe(center, center.copy(y = center.y + 240f), durationMillis = 1_000)
+		}
+		waitForIdle()
+
+		runOnIdle { assertEquals(0, shown[3]) }
 	}
 
 	private object DesktopTestContext : PlatformContext {

@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import eu.depau.loak.ui.util.Haptic
@@ -137,19 +136,16 @@ fun QueueScreen() {
 	val haptics = rememberHaptics()
 	// one list: the queue, the Autoplay row at the queue's size, then the Autoplay songs.
 	// Autoplay songs can move into the queue (onto the row: its end); queue songs stay in it.
-	// Read at each move: the state is remembered with the first lambdas
-	val currentQueue by rememberUpdatedState(queue)
-	val currentAutoplay by rememberUpdatedState(autoplay)
 	val draggableState = rememberDraggableListState(
-		canMove = { from, to -> from > currentQueue.size || to < currentQueue.size }
+		canMove = { from, to -> from > queue.size || to < queue.size }
 	) { from, to ->
-		val size = currentQueue.size
-		val song = currentAutoplay.getOrNull(from - size - 1)
+		val size = queue.size
+		val song = autoplay.getOrNull(from - size - 1)
 		when {
 			from < size -> player.moveQueueItem(from, to)
 			song == null -> return@rememberDraggableListState
 			to <= size -> player.queueAutoplay(song, to)
-			else -> currentAutoplay.getOrNull(to - size - 1)?.let { player.moveAutoplay(song, it) }
+			else -> autoplay.getOrNull(to - size - 1)?.let { player.moveAutoplay(song, it) }
 		}
 	}
 

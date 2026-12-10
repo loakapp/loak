@@ -36,6 +36,10 @@ internal actual fun registerJvmSentrySanitizer() {
 	options.beforeSend = io.sentry.SentryOptions.BeforeSendCallback { event, _ ->
 		sanitizeJvmEvent(event)
 	}
+	// feedback skips beforeSend
+	options.beforeSendFeedback = io.sentry.SentryOptions.BeforeSendCallback { event, _ ->
+		event.also(::blankLocation)
+	}
 	options.beforeBreadcrumb = io.sentry.SentryOptions.BeforeBreadcrumbCallback { breadcrumb, _ ->
 		sanitizeJvmBreadcrumb(breadcrumb)
 	}
@@ -89,15 +93,19 @@ private fun sanitizeJvmEvent(event: SentryEvent): SentryEvent? {
 	event.tags?.forEach { (key, value) ->
 		if (value != null) event.setTag(key, scrub(value))
 	}
-	// Sentry geolocates every event from the sender's IP address, sendDefaultPii or
-	// not, unless the event already has a location: an empty one keeps the city out.
-	event.user = (event.user ?: User()).apply { geo = Geo() }
+	blankLocation(event)
 	if (breached.isNotEmpty()) {
 		// layer 2 had to scrub a real identifier: flag the shipping event and alert
 		event.setTag(CENSOR_BREACH_TAG, "1")
 		reportCensorshipBreach(breached.distinct())
 	}
 	return event
+}
+
+// Sentry geolocates every event from the sender's IP address, sendDefaultPii or not, unless the
+// event already has a location: an empty one keeps the city out.
+private fun blankLocation(event: SentryEvent) {
+	event.user = (event.user ?: User()).apply { geo = Geo() }
 }
 
 private fun sanitizeJvmBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {

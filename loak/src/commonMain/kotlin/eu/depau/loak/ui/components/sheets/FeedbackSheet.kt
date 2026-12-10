@@ -22,10 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -205,7 +204,8 @@ fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit, onTurnOffShak
 
 	ModalBottomSheet(
 		onDismissRequest = onDismiss,
-		sheetState = rememberBottomSheetState(SheetValue.Expanded),
+		// all of it, as the other forms: half open, the keyboard covered the form (LOAK-3S)
+		sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 		sheetTitle = title
 	) {
 		Column(

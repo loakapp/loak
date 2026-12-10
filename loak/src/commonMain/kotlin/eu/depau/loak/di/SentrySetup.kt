@@ -175,6 +175,8 @@ internal fun isNoiseEvent(type: String?, value: String?): Boolean {
 		// empty. Shown to the user, nothing to fix in the app (LOAK-3A/2K)
 		(type.substringAfterLast('.') == "SubsonicException" &&
 			(v.startsWith("UNAUTHORIZED") || v.startsWith("DATA_NOT_FOUND"))) ||
+		// a stream a proxy answered 5xx for, its server being down, as for the API (LOAK-3P)
+		(type.substringAfterLast('.') == "RodioException" && v.startsWith("http status: 5")) ||
 		// a login the user or the network turned down, shown on the login screen (LOAK-2P);
 		// only one the app couldn't make sense of may be its bug
 		(type.substringAfterLast('.') == "LoginFailureException" && v !in REPORTED_LOGIN_FAILURES)

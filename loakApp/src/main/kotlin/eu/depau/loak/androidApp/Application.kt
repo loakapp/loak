@@ -18,7 +18,6 @@ import eu.depau.loak.di.initKoin
 import eu.depau.loak.di.initializeSentry
 import eu.depau.loak.domain.manager.scheduleDownloads
 import eu.depau.loak.domain.manager.scheduleLibrarySync
-import kotlin.system.exitProcess
 
 class Application : android.app.Application() {
 	override fun onCreate() {
@@ -38,7 +37,9 @@ class Application : android.app.Application() {
 			} catch (e: Exception) {
 				Log.e("Application", "failed to start CrashActivity", e)
 			} finally {
-				exitProcess(1)
+				// not exitProcess: on the main thread it waits for the shutdown hooks, and the
+				// app froze into an ANR instead of ending (LOAK-3V). Sentry has stored the crash.
+				android.os.Process.killProcess(android.os.Process.myPid())
 			}
 		}
 

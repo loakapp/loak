@@ -665,7 +665,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 							onTurnOffShake = { feedback.close(); actions.about() }
 						)
 					}
-					if (inApp && feedback.available && preferenceManager.shakeToSendFeedback) {
+					if (inApp && preferenceManager.shakeToSendFeedback) {
 						ShakeEffect { feedback.open(fromShake = true) }
 					}
 

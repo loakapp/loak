@@ -79,7 +79,7 @@ class AppActions(
 		if (backStack.lastOrNull() != Screen.Settings.About) backStack.add(Screen.Settings.About)
 	}
 
-	val canSendFeedback get() = inApp && feedbackController.available
+	val canSendFeedback get() = inApp
 	fun feedback() = feedbackController.open()
 
 	fun playPause() = if (player.uiState.value.isPaused) player.resume() else player.pause()

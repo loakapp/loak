@@ -65,6 +65,9 @@ fun ErrorSnackBar(
 			}
 		}
 	) {
-		ErrorCodeBlock(error)
+		ErrorCodeBlock(error, onReport = {
+			visible = false
+			onClearError()
+		})
 	}
 }

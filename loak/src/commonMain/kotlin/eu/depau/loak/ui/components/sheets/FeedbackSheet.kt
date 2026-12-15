@@ -44,17 +44,22 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.sanitizeSentryText
-import eu.depau.loak.di.sendSentryFeedback
+import eu.depau.loak.di.sendFeedback
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_cancel
+import eu.depau.loak.generated.resources.action_report_error
 import eu.depau.loak.generated.resources.action_send
 import eu.depau.loak.generated.resources.action_send_feedback
 import eu.depau.loak.generated.resources.hint_feedback_message
+import eu.depau.loak.generated.resources.hint_feedback_message_error
 import eu.depau.loak.generated.resources.action_turn_off_shake_feedback
 import eu.depau.loak.generated.resources.info_feedback_diagnostics
+import eu.depau.loak.generated.resources.info_feedback_diagnostics_off
+import eu.depau.loak.generated.resources.notice_feedback_failed
 import eu.depau.loak.generated.resources.notice_feedback_sent
 import eu.depau.loak.generated.resources.option_feedback_email
 import eu.depau.loak.generated.resources.option_include_logs
@@ -77,7 +82,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.coroutines.cancellation.CancellationException
 
-data class FeedbackRequest(val screenshot: ImageBitmap?, val fromShake: Boolean)
+/** [error]: sent along, from an error screen while crash reports are off. */
+data class FeedbackRequest(val screenshot: ImageBitmap?, val fromShake: Boolean, val error: Throwable?)
 
 /** Opens the feedback sheet; captures the screen through [layer] only while opening it. */
 class FeedbackController(
@@ -89,7 +95,8 @@ class FeedbackController(
 		private set
 	private var capturing by mutableStateOf(false)
 
-	val available get() = preferences.crashReportingEnabled
+	/** Crash reports already sent the errors the app shows. */
+	val crashReportsOn get() = preferences.crashReportingEnabled
 
 	/** On the root of what the screenshot shows; draws through the layer only during a capture. */
 	val captureModifier: Modifier = Modifier.drawWithContent {
@@ -104,8 +111,8 @@ class FeedbackController(
 		if (!capturing) drawContent()
 	}
 
-	fun open(fromShake: Boolean = false) {
-		if (request != null || capturing || !available) return
+	fun open(fromShake: Boolean = false, error: Throwable? = null) {
+		if (request != null || capturing) return
 		capturing = true
 		scope.launch {
 			var screenshot: ImageBitmap? = null
@@ -121,7 +128,7 @@ class FeedbackController(
 			} finally {
 				capturing = false
 			}
-			request = FeedbackRequest(screenshot, fromShake)
+			request = FeedbackRequest(screenshot, fromShake, error)
 		}
 	}
 
@@ -137,12 +144,18 @@ val LocalFeedback = staticCompositionLocalOf<FeedbackController?> { null }
 internal fun Modifier.redactInFeedbackScreenshot(): Modifier =
 	then(LocalFeedback.current?.redactCaptureModifier ?: Modifier)
 
-/** Opens the feedback sheet; null while feedback is unavailable, so menus leave it out. */
+/** Opens the feedback sheet; null outside the app's own composition, so menus leave it out. */
 @Composable
 fun sendFeedbackAction(): (() -> Unit)? =
-	LocalFeedback.current?.takeIf { it.available }?.let { feedback -> { feedback.open() } }
+	LocalFeedback.current?.let { feedback -> { feedback.open() } }
 
-/** A top-right menu's Send feedback item; nothing while feedback is unavailable. */
+/** Opens the feedback sheet with [error] attached; null while crash reports are on, as they sent it. */
+@Composable
+fun reportErrorAction(error: Throwable): (() -> Unit)? =
+	LocalFeedback.current?.takeUnless { it.crashReportsOn }
+		?.let { feedback -> { feedback.open(error = error) } }
+
+/** A top-right menu's Send feedback item; nothing outside the app's own composition. */
 @Composable
 fun FeedbackMenuItem(onDismiss: () -> Unit) {
 	val send = sendFeedbackAction() ?: return
@@ -177,28 +190,45 @@ fun rememberFeedbackController(): FeedbackController {
 @Composable
 fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit, onTurnOffShake: () -> Unit) {
 	val snackBars = koinInject<SnackBarManager>()
+	val crashReportsOn = koinInject<PreferenceManager>().crashReportingEnabled
+	val platform = LocalPlatformContext.current.platformType
 	val message = rememberTextFieldState()
 	val email = rememberTextFieldState()
 	var includeScreenshot by remember { mutableStateOf(true) }
 	var includeLogs by remember { mutableStateOf(true) }
-	val title = stringResource(Res.string.action_send_feedback)
-	val canSend = message.text.isNotBlank() && email.text.let { it.isBlank() || '@' in it }
+	val error = request.error
+	val title = stringResource(
+		if (error != null) Res.string.action_report_error else Res.string.action_send_feedback
+	)
+	val canSend = (error != null || message.text.isNotBlank())
+		&& email.text.let { it.isBlank() || '@' in it }
 
 	fun send() {
+		// Sentry needs a message; an error report may come without one
 		val text = message.text.toString().trim()
+			.ifBlank { "Error report: ${error?.let { it::class.simpleName }}" }
 		val contact = email.text.toString().trim().ifBlank { null }
 		val screenshot = request.screenshot?.takeIf { includeScreenshot }
 		val withLogs = includeLogs
 		onDismiss()
 		// the snackbar manager's scope outlives the sheet
 		snackBars.launch {
-			withContext(Dispatchers.Default) {
-				sendSentryFeedback(
-					text, contact, screenshot?.encodeToPng(),
-					RecentLogs.snapshot().sanitizeSentryText().takeIf { withLogs }
-				)
+			try {
+				withContext(Dispatchers.Default) {
+					sendFeedback(
+						text, contact, screenshot?.encodeToPng(),
+						RecentLogs.snapshot().sanitizeSentryText().takeIf { withLogs },
+						error?.stackTraceToString()?.sanitizeSentryText(),
+						platform
+					)
+				}
+				snackBars.notify(Res.string.notice_feedback_sent)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				Logger.w("Feedback", "sending failed", e)
+				snackBars.notify(Res.string.notice_feedback_failed)
 			}
-			snackBars.notify(Res.string.notice_feedback_sent)
 		}
 	}
 
@@ -219,7 +249,11 @@ fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit, onTurnOffShak
 			OutlinedTextField(
 				state = message,
 				modifier = Modifier.fillMaxWidth(),
-				placeholder = { Text(stringResource(Res.string.hint_feedback_message)) },
+				placeholder = {
+					Text(stringResource(
+						if (error != null) Res.string.hint_feedback_message_error else Res.string.hint_feedback_message
+					))
+				},
 				inputTransformation = InputTransformation.maxLength(4096),
 				lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4)
 			)
@@ -259,7 +293,9 @@ fun FeedbackSheet(request: FeedbackRequest, onDismiss: () -> Unit, onTurnOffShak
 				)
 			}
 			Text(
-				stringResource(Res.string.info_feedback_diagnostics),
+				stringResource(
+					if (crashReportsOn) Res.string.info_feedback_diagnostics else Res.string.info_feedback_diagnostics_off
+				),
 				style = MaterialTheme.typography.bodySmall,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				modifier = Modifier.padding(horizontal = 8.dp)

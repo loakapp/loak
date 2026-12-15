@@ -23,7 +23,6 @@ import eu.depau.loak.generated.resources.option_check_for_updates
 import eu.depau.loak.generated.resources.option_shake_to_send_feedback
 import eu.depau.loak.generated.resources.subtitle_check_for_updates
 import eu.depau.loak.generated.resources.subtitle_send_feedback
-import eu.depau.loak.generated.resources.subtitle_send_feedback_disabled
 import eu.depau.loak.generated.resources.subtitle_shake_to_send_feedback
 import eu.depau.loak.generated.resources.title_about_loak
 import eu.depau.loak.generated.resources.title_feedback
@@ -119,12 +118,7 @@ fun SettingsAboutScreen() {
 					enabled = sendFeedback != null,
 					shapes = SegmentedListItemDefaults.segmentedShapes(index = 0, count = count),
 					content = { Text(stringResource(Res.string.action_send_feedback)) },
-					supportingContent = {
-						Text(stringResource(
-							if (sendFeedback != null) Res.string.subtitle_send_feedback
-							else Res.string.subtitle_send_feedback_disabled
-						))
-					}
+					supportingContent = { Text(stringResource(Res.string.subtitle_send_feedback)) }
 				)
 				if (shake) {
 					SettingsToggleItem(

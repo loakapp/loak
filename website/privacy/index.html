@@ -82,7 +82,9 @@
 		<p>Lo'ak doesn't ask Sentry to store your IP address and sets no user on reports. Sentry still sees the IP address the report comes from; on Android, desktop and the web the app stops Sentry deriving a location from it, while reports from iPhone and iPad can still show an approximate city. On Android, Sentry's SDK tags reports with a random ID for the installation, which tells reports from the same install apart and says nothing about who you are.</p>
 
 		<h3>Feedback</h3>
-		<p>"Send feedback" in the app sends your message through Sentry too, with your email address only if you type one, and a screenshot and the app's recent logs (with server addresses and credentials removed) only if you leave those boxes ticked. It works only while crash reports are on.</p>
+		<p>"Send feedback" in the app sends your message through Sentry too, with your email address only if you type one, and a screenshot and the app's recent logs (with server addresses and credentials removed) only if you leave those boxes ticked. While crash reports are on, it carries the same app and device details as a crash report. While they're off, it carries only what you send, the app's version and whether it's the Android, iPhone, desktop or web app, and it turns nothing else on.</p>
+		<p>While crash reports are off, the details of an error the app shows you offer "Report this error": it opens the same form, and sending it adds that error and its stack trace, censored as described above.</p>
+		<p>The app stops Sentry deriving a location for feedback from your IP address, except for feedback sent from iPhone and iPad while crash reports are on, which can still show an approximate city.</p>
 
 		<h2>Services you connect</h2>
 		<p>Lidarr, ListenBrainz, Last.fm, Koito and AudioMuse-AI hear from Lo'ak only once you connect them in Settings or in the setup wizard, and only get what their feature needs: for example, Last.fm, ListenBrainz and Koito are asked for your listening history, and Lidarr gets the albums you pick. Their own privacy policies apply to what they keep.</p>
@@ -106,7 +108,7 @@
 		<h2>Questions</h2>
 		<p>Ask in <a href="https://github.com/loakapp/loak/discussions">GitHub Discussions</a>, or open an <a href="https://github.com/loakapp/loak/issues">issue on GitHub</a>. Lo'ak is open source: everything on this page can be checked in <a href="https://github.com/loakapp/loak">its code</a>.</p>
 
-		<p class="updated">Last updated 5 December 2026.</p>
+		<p class="updated">Last updated 15 December 2026.</p>
 	</div>
 </main>
 

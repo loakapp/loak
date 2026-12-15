@@ -274,11 +274,12 @@ private external fun jsFeedbackHint(png64: String?, logs: String?): JsAny
 	// feedback skips beforeSend; this runs after the SDK filled in the page URL
 	client.on('beforeSendEvent', (event) => {
 		if (event.type !== 'feedback') return;
-		// the same user agent and device as errors get, not the page URL, and no city
+		// the same user agent and device as errors get, not the page URL, and no city: for
+		// feedback, unlike errors, an empty location doesn't stop Sentry deriving one
 		const e = env();
 		event.request = e.request;
 		event.contexts = Object.assign({}, event.contexts, e.contexts);
-		event.user = Object.assign(event.user || {}, { geo: {} });
+		event.user = Object.assign(event.user || {}, { geo: { city: '[REDACTED]' } });
 	});
 }"""
 )

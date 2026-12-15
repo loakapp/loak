@@ -107,9 +107,9 @@ internal fun sanitizeJvmEvent(event: SentryEvent): SentryEvent? {
 }
 
 // Sentry geolocates every event from the sender's IP address, sendDefaultPii or not, unless the
-// event already has a location: an empty one keeps the city out.
+// event already has a location. An empty one is enough for errors, not for feedback.
 private fun blankLocation(event: SentryEvent) {
-	event.user = (event.user ?: User()).apply { geo = Geo() }
+	event.user = (event.user ?: User()).apply { geo = Geo().apply { city = "[REDACTED]" } }
 }
 
 internal fun sanitizeJvmBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {

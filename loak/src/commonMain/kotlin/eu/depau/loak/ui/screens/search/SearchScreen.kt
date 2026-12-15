@@ -200,7 +200,8 @@ fun SearchScreen(
 			) {
 			SearchScreenTopBar(
 				query = query,
-				nested = nested,
+				// the Search tab opens over the page the user was on, too
+				nested = nested || backStack.size > 1,
 				onSearch = { submittedQuery ->
 					preferenceManager.addSearchHistory(submittedQuery)
 					viewModel.searchBySound(submittedQuery)

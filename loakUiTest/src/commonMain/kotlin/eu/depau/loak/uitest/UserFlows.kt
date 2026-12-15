@@ -6,6 +6,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
@@ -72,6 +73,31 @@ abstract class UserFlows {
 		if (onAllNodes(tab("Home")).fetchSemanticsNodes().isEmpty()) navigateUp()
 		openTab("Recap")
 		waitForText("Nothing has been played in this period yet.")
+	}
+
+	/**
+	 * The Search tab and the top bar's search both open over the page the user is on, on the
+	 * chip matching it, and back returns there.
+	 */
+	@Test
+	fun searchOpensOverThePageOnItsChip() = runApp {
+		logIn()
+		openSettings()
+		click("Tabs")
+		val search = isToggleable() and hasAnyAncestor(hasText("Search"))
+		val state = waitFor(search).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState)
+		if (state == ToggleableState.Off) click(search)
+		navigateUp()
+		waitForText("Appearance")
+		if (onAllNodes(tab("Home")).fetchSemanticsNodes().isEmpty()) navigateUp()
+		openTab("Playlists")
+		waitForText("UI Test Mix")
+		for (open in listOf(tab("Search"), text("Search your library") or description("Search"))) {
+			click(open)
+			waitFor(text("Playlists") and isSelected() and !tab("Playlists"))
+			navigateUp()
+			waitFor(tab("Playlists") and isSelected())
+		}
 	}
 
 	@Test

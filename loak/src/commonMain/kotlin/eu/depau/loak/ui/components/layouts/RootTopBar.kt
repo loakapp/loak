@@ -20,8 +20,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,7 +28,6 @@ import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.title_account
 import eu.depau.loak.generated.resources.title_search
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.isLandscape
@@ -46,16 +43,12 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import eu.depau.loak.generated.resources.action_search_library
-import eu.depau.loak.domain.models.settings.NavbarConfig
-import eu.depau.loak.domain.models.settings.NavbarTab
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.AccountCircle
 import eu.depau.loak.icons.outlined.Search
 import eu.depau.loak.ui.components.common.TooltipBox
-import eu.depau.loak.ui.core.UiState
 import eu.depau.loak.ui.navigation.Screen
 import eu.depau.loak.ui.screens.search.SearchCategory
-import eu.depau.loak.ui.screens.settings.viewmodels.NavtabsViewModel
 import androidx.compose.foundation.layout.add
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
@@ -86,13 +79,9 @@ fun RootTopBar(
 	/** The search button's preselected chip; null leaves the library search out. */
 	searchCategory: SearchCategory? = SearchCategory.ALL,
 ) {
-	val navViewModel = koinViewModel<NavtabsViewModel>()
-	val navState by navViewModel.state.collectAsState()
-	val navConfig = (navState as? UiState.Success)?.data
-
 	val barActions: @Composable RowScope.() -> Unit = {
 		actions()
-		Actions(navConfig = navConfig, searchCategory = searchCategory)
+		Actions(searchCategory = searchCategory)
 	}
 	val modifier = Modifier.windowDragArea()
 	val windowInsets = TopAppBarDefaults.windowInsets.add(windowControlsInsets())
@@ -139,15 +128,9 @@ fun RootTopBar(
 
 @Composable
 private fun Actions(
-	navConfig: NavbarConfig?,
 	searchCategory: SearchCategory?,
 ) {
 	val backStack = LocalNavStack.current
-
-	val isSearchEnabled = navConfig?.tabs?.any {
-		it.id == NavbarTab.Id.SEARCH && it.visible
-	} == true
-
 
 	refreshButtonSlot()?.let { slot ->
 		TooltipBox("${stringResource(Res.string.action_refresh)} (F5)") {
@@ -155,11 +138,8 @@ private fun Actions(
 		}
 	}
 
-	// the search entry point: a wide field look-alike on expanded windows, an icon otherwise.
-	// Skip it when the Search tab itself sits on the bottom bar, to avoid duplication.
-	if (searchCategory != null && (LocalPlatformContext.current.isExpanded() || !isSearchEnabled)) {
-		SearchTopBarAction(searchCategory)
-	}
+	// the search entry point: a wide field look-alike on expanded windows, an icon otherwise
+	if (searchCategory != null) SearchTopBarAction(searchCategory)
 
 	val landscape = LocalPlatformContext.current.isLandscape()
 	val moreButton: @Composable (() -> Unit) -> Unit = {

@@ -79,7 +79,9 @@ import eu.depau.loak.icons.outlined.PlaylistPlay
 import eu.depau.loak.icons.outlined.Radio
 import eu.depau.loak.icons.outlined.Search
 import eu.depau.loak.ui.core.UiState
+import androidx.navigation3.runtime.NavKey
 import eu.depau.loak.ui.navigation.Screen
+import eu.depau.loak.ui.screens.search.SearchCategory
 import eu.depau.loak.ui.screens.settings.viewmodels.NavtabsViewModel
 import eu.depau.loak.ui.util.animatedTabIconPainter
 import eu.depau.loak.ui.viewmodel.RootViewModel
@@ -191,8 +193,9 @@ fun BottomBar(
 		containerColor = containerColor,
 		windowInsets = windowInsets
 	) {
+		val current = backStack.selectedTabScreen(tabs)
 		(tabs.map { it.id.navItem() } + NavItem.LIBRARY).forEach { item ->
-			val selected = backStack.firstOrNull() == item.destination
+			val selected = item.isSelected(current)
 
 			NavigationBarItem(
 				selected = selected,
@@ -252,16 +255,40 @@ private fun rememberOnTabSelected(): (Screen) -> Unit {
 	// A tab tap resets the stack to that tab, so the stack's root is the tab the user is in,
 	// and it stays selected on the screens pushed from it
 	return { destination: Screen ->
-		if (backStack.lastOrNull() == destination) {
-			rootViewModel.requestScrollToTop()
-		} else {
-			backStack.apply {
+		val top = backStack.lastOrNull()
+		when {
+			top == destination || destination is Screen.Search && top is Screen.Search ->
+				rootViewModel.requestScrollToTop()
+			// Search opens over the page the user is on, which back returns to, on its chip
+			destination is Screen.Search ->
+				backStack.add(Screen.Search(category = backStack.searchCategory()))
+			else -> backStack.apply {
 				clear()
 				add(destination)
 			}
 		}
 	}
 }
+
+/** The chip of the nearest list screen down the stack (Albums, Artists…); All otherwise. */
+private fun List<NavKey>.searchCategory(): SearchCategory = asReversed().firstNotNullOfOrNull {
+	when (it) {
+		is Screen.AlbumList -> SearchCategory.ALBUMS
+		is Screen.ArtistList -> SearchCategory.ARTISTS
+		is Screen.PlaylistList -> SearchCategory.PLAYLISTS
+		is Screen.SongList -> SearchCategory.SONGS
+		else -> null
+	}
+} ?: SearchCategory.ALL
+
+/** The screen whose tab is selected: the stack's root, or a search on top if Search is a tab. */
+private fun List<NavKey>.selectedTabScreen(tabs: List<NavbarTab>): NavKey? =
+	lastOrNull()
+		?.takeIf { it is Screen.Search && tabs.any { tab -> tab.id == NavbarTab.Id.SEARCH } }
+		?: firstOrNull()
+
+private fun NavItem.isSelected(current: NavKey?) =
+	if (this == NavItem.SEARCH) current is Screen.Search else current == destination
 
 /** The tabs in a navigation rail, for windows wider than a phone. Settings sits at the bottom. */
 @Composable
@@ -292,8 +319,9 @@ fun AppNavigationRail(modifier: Modifier = Modifier) {
 			)
 			Spacer(Modifier.height(12.dp))
 		}
+		val current = backStack.selectedTabScreen(tabs)
 		(tabs.map { it.id.navItem() } + NavItem.LIBRARY).forEach { item ->
-			val selected = backStack.firstOrNull() == item.destination
+			val selected = item.isSelected(current)
 			NavigationRailItem(
 				selected = selected,
 				onClick = dropUnlessResumed { onTabSelected(item.destination) },

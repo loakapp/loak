@@ -18,6 +18,7 @@ import eu.depau.loak.domain.manager.ScrobblePlayerSource
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.manager.SnackBarManager
 import eu.depau.loak.domain.manager.SyncManager
+import eu.depau.loak.domain.models.AudioQuality
 import eu.depau.loak.domain.models.DomainExplicitStatus
 import eu.depau.loak.domain.models.DomainRadio
 import eu.depau.loak.domain.models.DomainSong
@@ -167,11 +168,16 @@ class WebMediaPlayerViewModel(
 		} else {
 			if (isCellular) preferenceManager.streamingQualityCellular.containerIos else preferenceManager.streamingQualityWifi.containerIos
 		}
+		val format = container?.takeIf { it.isNotBlank() }
+		val quality = AudioQuality.of(format, bitrate)
+		// estimated length only on the original file (exact there): on a transcode, Navidrome's
+		// DevMatchEstimatedContentLength truncates the body to its estimate and cut track ends
 		return sessionManager.api.getStreamUrl(
 			id = id,
 			maxBitRate = bitrate,
-			format = container?.takeIf { it.isNotBlank() }
-		) + "&estimateContentLength=true"
+			format = format,
+			estimateContentLength = quality == AudioQuality.Raw
+		)
 	}
 
 	private fun getSongUrl(song: DomainSong): String? {

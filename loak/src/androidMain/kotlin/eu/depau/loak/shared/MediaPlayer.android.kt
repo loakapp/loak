@@ -1898,6 +1898,17 @@ private fun streamSource(
 		if (isCellular) preferenceManager.streamingQualityCellular.containerAndroid else preferenceManager.streamingQualityWifi.containerAndroid
 	}
 	val format = container?.takeIf { it.isNotBlank() }
-	val url = sessionManager.api.getStreamUrl(id, bitrate, format, estimateContentLength = true)
-	return url.toUri() to AudioQuality.of(format, bitrate)
+	// ask for the length only on the original file, where Navidrome's estimate is exact and it
+	// gives the player the duration and Ogg/FLAC seeking. On a transcode the estimate is a
+	// guess: DevMatchEstimatedContentLength truncates the body to it (cut endings), and the
+	// growing file's "size" makes ExoPlayer's Ogg reader wait for the whole transcode before
+	// playing (it jumps to the last page for the duration) — unknown progress instead
+	val quality = AudioQuality.of(format, bitrate)
+	val url = sessionManager.api.getStreamUrl(
+		id,
+		bitrate,
+		format,
+		estimateContentLength = quality == AudioQuality.Raw
+	)
+	return url.toUri() to quality
 }

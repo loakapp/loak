@@ -628,8 +628,16 @@ class IOSMediaPlayerViewModel(
 			if (isCellular) preferenceManager.streamingQualityCellular.containerIos else preferenceManager.streamingQualityWifi.containerIos
 		}
 		val format = container?.takeIf { it.isNotBlank() }
-		val url = sessionManager.api.getStreamUrl(id, bitrate, format, estimateContentLength = true)
-		return url to AudioQuality.of(format, bitrate)
+		// estimated length only on the original file (exact there): on a transcode, Navidrome's
+		// DevMatchEstimatedContentLength truncates the body to its estimate and cut track ends
+		val quality = AudioQuality.of(format, bitrate)
+		val url = sessionManager.api.getStreamUrl(
+			id,
+			bitrate,
+			format,
+			estimateContentLength = quality == AudioQuality.Raw
+		)
+		return url to quality
 	}
 
 	/**

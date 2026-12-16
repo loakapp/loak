@@ -257,13 +257,15 @@ class DesktopMediaPlayerViewModel(
 			estimateContentLength = false
 		)
 
-	/** The original-file URL for lossless playback (Raw): no transcode, no bitrate cap. */
+	/** The original-file URL for lossless playback (Raw): no transcode, no bitrate cap; the
+	 *  length is exact on the original, and the flac decoder needs it to seek. */
 	private fun losslessStreamUrl(song: DomainSong): String =
 		sessionManager.api.getStreamUrl(
 			id = song.id,
 			maxBitRate = 0,
-			format = null
-		) + "&estimateContentLength=true"
+			format = null,
+			estimateContentLength = true
+		)
 
 	/** Whether [song] should be played losslessly (Raw): the user chose lossless (bitrate 0, no
 	 *  container) or an advanced "raw"/"flac" container. Radio is never lossless, nor is an

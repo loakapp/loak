@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
@@ -136,7 +137,8 @@ private fun ComposeUiTest.reveal(matcher: SemanticsMatcher): Boolean = harnessWo
 suspend fun ComposeUiTest.waitForText(value: String, substring: Boolean = false) = waitFor(text(value, substring))
 
 suspend fun ComposeUiTest.click(matcher: SemanticsMatcher) {
-	val node = waitFor(matcher)
+	// the click action runs even on a disabled control, where a user's click does nothing
+	val node = waitFor(matcher and isEnabled())
 	// lazy lists compose rows past the window's edge; nodes outside a scrollable
 	// container just can't (and needn't) scroll
 	runCatching { node.performScrollTo() }
@@ -150,7 +152,9 @@ suspend fun ComposeUiTest.click(label: String) = click(text(label))
 
 /** A long press, the way rows open their item's sheet. */
 suspend fun ComposeUiTest.longClick(label: String) {
-	val node = waitFor(text(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+	val node = waitFor(
+		text(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick) and isEnabled()
+	)
 	runCatching { node.performScrollTo() }
 	node.performSemanticsAction(SemanticsActions.OnLongClick)
 	waitForIdle()

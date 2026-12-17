@@ -3,6 +3,7 @@ package eu.depau.loak.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -10,6 +11,7 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -111,23 +113,43 @@ internal fun PaperPlayerButton(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true,
 	active: Boolean = false,
+	visualSize: Dp? = null,
 	normalColors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
 	interactionSource: MutableInteractionSource? = null,
 	content: @Composable () -> Unit,
 ) {
 	val paper = LocalEpaperMode.current
 	val shape = if (paper) EpaperControlTokens.playerShape else IconButtonDefaults.standardShape
-	val outline = if (paper && enabled && !active) Modifier.border(EpaperControlTokens.border(true), shape) else Modifier
+	val sized = if (visualSize != null) modifier.size(visualSize) else modifier
+	// Compact favorite/overflow have a 32 dp visual while Compose retains a larger
+	// touch target. Paint the round fill/stroke at the visual size, not outside it.
+	val treatment = when {
+		paper && enabled && visualSize != null -> Modifier.drawWithContent {
+			val radius = minOf(size.minDimension, visualSize.toPx()) / 2f
+			val stroke = EpaperControlTokens.strongOutline.toPx()
+			drawCircle(if (active) EpaperControlTokens.ink else EpaperControlTokens.paper, radius)
+			drawContent()
+			if (!active && radius > stroke / 2f) {
+				drawCircle(EpaperControlTokens.ink, radius - stroke / 2f, style = Stroke(stroke))
+			}
+		}
+		paper && enabled && !active -> Modifier.border(EpaperControlTokens.border(true), shape)
+		else -> Modifier
+	}
 	IconButton(
 		onClick = onClick,
-		modifier = modifier.then(outline),
+		modifier = sized.then(treatment),
 		enabled = enabled,
 		shape = shape,
 		interactionSource = interactionSource,
 		colors = if (paper) IconButtonDefaults.iconButtonColors(
-			containerColor = if (active) EpaperControlTokens.ink else EpaperControlTokens.paper,
+			containerColor = when {
+				visualSize != null -> Color.Transparent
+				active -> EpaperControlTokens.ink
+				else -> EpaperControlTokens.paper
+			},
 			contentColor = if (active) EpaperControlTokens.paper else EpaperControlTokens.ink,
-			disabledContainerColor = EpaperControlTokens.paper,
+			disabledContainerColor = if (visualSize != null) Color.Transparent else EpaperControlTokens.paper,
 			disabledContentColor = EpaperControlTokens.ink.copy(alpha = .38f),
 		) else normalColors,
 		content = content,

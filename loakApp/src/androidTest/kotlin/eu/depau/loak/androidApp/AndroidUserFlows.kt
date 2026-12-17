@@ -25,7 +25,7 @@ import eu.depau.loak.uitest.click
 import eu.depau.loak.uitest.description
 import eu.depau.loak.uitest.logIn
 import eu.depau.loak.uitest.navigateUp
-import eu.depau.loak.uitest.closePlayer
+import eu.depau.loak.uitest.await
 import eu.depau.loak.uitest.longClick
 import eu.depau.loak.uitest.openPlayer
 import eu.depau.loak.uitest.pauseIfPlaying
@@ -55,10 +55,7 @@ class AndroidUserFlows : UserFlows() {
 	@Test
 	fun epaperModeKeepsLibraryNavigationAndOffersManualRefresh() = runAndroidApp({
 		logIn()
-		openSettings()
-		click("Appearance")
-		click("On")
-		leaveAppearance()
+		setPaperMode(on = true)
 
 		openTab("Home")
 		waitForText("Quick picks")
@@ -72,10 +69,47 @@ class AndroidUserFlows : UserFlows() {
 		openTab("Explore")
 		waitForText("In your library")
 		openTab("Library")
+		click("Artists")
+		click("Aurora Test")
+		waitForText("Second Wind")
+		navigateUp()
+		waitForText("Artists")
+		navigateUp()
+		waitForText("Recently added")
+
+		openTab("Home")
+		waitForText("Quick picks")
+		click(text("Search your library") or description("Search"))
+		type(text("Search", substring = true), "Copper")
+		waitForText("Copper Lines")
+		recordEpaperScreenshot("search-on")
+
+		navigateUp()
+		waitForText("Quick picks")
+		setPaperMode(on = false)
+		openTab("Home")
+		waitForText("Quick picks")
+		onNode(description("Refresh") and hasClickAction()).assertDoesNotExist()
+		recordEpaperScreenshot("home-off")
+	}, 3.minutes)
+
+	@Test
+	fun epaperModeKeepsAlbumMenuAndPlayerUsable() = runAndroidApp({
+		logIn()
+		setPaperMode(on = true)
+		openTab("Library")
 		click("Albums")
-		waitForText("First Light")
 		click("First Light")
 		waitForText("Morning Static")
+		longClick("Morning Static")
+		waitForText("Add to playlist")
+		recordEpaperScreenshot("song-menu-on")
+		InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
+			android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+		)
+		await({ "The album's track menu didn't dismiss" }) {
+			onAllNodes(text("Add to playlist")).fetchSemanticsNodes().isEmpty()
+		}
 		click("Morning Static")
 		openPlayer("Morning Static")
 		pauseIfPlaying()
@@ -84,35 +118,15 @@ class AndroidUserFlows : UserFlows() {
 		waitForText("First line of the test lyrics")
 		click(tab("Up next"))
 		waitForText("Low Tide")
-		closePlayer()
-		click(text("Aurora Test") and hasClickAction())
-		waitForText("Second Wind")
-		openTab("Home")
-		openTab("Library")
-		click("Songs")
-		longClick("Signal Fire")
-		waitForText("Signal Fire")
-		recordEpaperScreenshot("song-menu-on")
-		InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
-			android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
-		)
-		openTab("Home")
-		click(text("Search your library") or description("Search"))
-		type(text("Search", substring = true), "Copper")
-		waitForText("Copper Lines")
-		recordEpaperScreenshot("search-on")
+	}, 3.minutes)
 
-		navigateUp()
-		waitForText("Quick picks")
+	private suspend fun ComposeUiTest.setPaperMode(on: Boolean) {
 		openSettings()
 		click("Appearance")
-		click("Off")
+		click(if (on) "On" else "Off")
+		waitForText(if (on) "On BOOX, use Full Refresh" else "Auto uses black on white", substring = true)
 		leaveAppearance()
-		openTab("Home")
-		waitForText("Quick picks")
-		onNode(description("Refresh") and hasClickAction()).assertDoesNotExist()
-		recordEpaperScreenshot("home-off")
-	}, 3.minutes)
+	}
 
 	private suspend fun ComposeUiTest.leaveAppearance() {
 		navigateUp()

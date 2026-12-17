@@ -1,12 +1,10 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.controls
 
 import eu.depau.loak.ui.theme.PaperPlayerButton
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.depau.loak.generated.resources.Res
@@ -34,7 +32,7 @@ fun NowPlayingStarButton(
 		},
 		active = songIsStarred,
 		normalColors = IconButtonDefaults.filledTonalIconButtonColors(),
-		modifier = Modifier.size(32.dp),
+		visualSize = 32.dp,
 		enabled = playerState.currentSong != null
 	) {
 		Icon(

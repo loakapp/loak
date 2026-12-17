@@ -2,6 +2,10 @@ package eu.depau.loak.ui.screens.search.components
 
 import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.background
@@ -110,8 +114,20 @@ fun SearchScreenTopBar(
 						.padding(start = 20.dp, end = 8.dp)
 					else Modifier
 						.height(72.dp)
-						.then(if (paper) Modifier.padding(vertical = 10.dp)
-							.background(Color.White).border(1.dp, Color.Black) else Modifier)
+						.then(if (paper) Modifier.drawBehind {
+							val inset = 10.dp.toPx()
+							val line = 1.dp.toPx()
+							val h = (size.height - 2 * inset).coerceAtLeast(0f)
+							drawRect(Color.White, Offset(0f, inset), Size(size.width, h))
+							if (size.width > line && h > line) {
+								drawRect(
+									Color.Black,
+									Offset(line / 2, inset + line / 2),
+									Size(size.width - line, h - line),
+									style = Stroke(line)
+								)
+							}
+						} else Modifier)
 						.padding(start = if (nested) 0.dp else 18.dp)
 				)
 				.focusRequester(focusRequester),

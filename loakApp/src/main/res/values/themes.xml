@@ -2,6 +2,7 @@
 <resources>
 
 	<style name="Theme.Loak" parent="android:Theme.DeviceDefault">
+		<item name="android:windowBackground">@drawable/startup_window</item>
 		<item name="android:windowActionBar">false</item>
 		<item name="android:windowNoTitle">true</item>
 	</style>

@@ -3,6 +3,11 @@ package eu.depau.loak.androidApp
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
+import android.view.Gravity
+import android.util.TypedValue
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -16,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import eu.depau.loak.App
 import eu.depau.loak.di.LocalBackToCar
 import eu.depau.loak.domain.manager.DownloadManager
+import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.EXTRA_OPEN_RECENTLY_ADDED
 import eu.depau.loak.ui.screens.backup.readBackupLink
 import kotlinx.coroutines.flow.first
@@ -34,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		if (get<PreferenceManager>().epaperMode) setEpaperStartupBackground()
 		enableEdgeToEdge()
 		if (savedInstanceState == null) {
 			takeRecentlyAdded()
@@ -83,6 +90,18 @@ class MainActivity : ComponentActivity() {
 				askNotifications.launch(permission)
 			}
 		}
+	}
+
+	/** The first real app frame covers this naturally. No delayed overlay or extra refresh. */
+	private fun setEpaperStartupBackground() {
+		val mark = requireNotNull(getDrawable(R.drawable.splash)).mutate().apply { setTint(Color.BLACK) }
+		val size = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP, 288f, resources.displayMetrics
+		).toInt()
+		window.setBackgroundDrawable(LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), mark)).apply {
+			setLayerSize(1, size, size)
+			setLayerGravity(1, Gravity.CENTER)
+		})
 	}
 
 	/** Consumes the new-albums notification's extra, so recreation doesn't reopen it. */

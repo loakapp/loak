@@ -54,7 +54,7 @@ class AndroidUserFlows : UserFlows() {
 		openSettings()
 		click("Appearance")
 		click("On")
-		navigateUp()
+		leaveAppearance()
 
 		openTab("Home")
 		waitForText("Quick picks")
@@ -97,16 +97,24 @@ class AndroidUserFlows : UserFlows() {
 		waitForText("Copper Lines")
 		recordEpaperScreenshot("search-on")
 
-		openTab("Home")
+		navigateUp()
+		waitForText("Quick picks")
 		openSettings()
 		click("Appearance")
 		click("Off")
-		navigateUp()
+		leaveAppearance()
 		openTab("Home")
 		waitForText("Quick picks")
 		onNode(description("Refresh") and hasClickAction()).assertDoesNotExist()
 		recordEpaperScreenshot("home-off")
 	}, 3.minutes)
+
+	private suspend fun ComposeUiTest.leaveAppearance() {
+		navigateUp()
+		waitForText("Appearance")
+		// Compact Settings has no app tabs; an expanded window keeps its navigation rail.
+		if (onAllNodes(tab("Home")).fetchSemanticsNodes().isEmpty()) navigateUp()
+	}
 
 	// the emulator has an audio output
 	override fun playbackProgress() =

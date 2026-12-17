@@ -149,9 +149,14 @@ jobs:
       - name: Build with Gradle (debug)
         id: build_debug
         if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           ./gradlew :loakApp:assembleDebug --stacktrace
-          mv loakApp/build/outputs/apk/**/*.apk ./
+          for apk in loakApp/build/outputs/apk/**/*.apk; do
+            name="$(basename "$apk" .apk)"
+            mv "$apk" "./$name-${PR_HEAD_SHA:0:8}.apk"
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6

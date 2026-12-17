@@ -1,5 +1,7 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
+import androidx.compose.foundation.border
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -465,6 +467,8 @@ fun PlayerLayer(state: PlayerSheetState) {
 						clip = true
 					}
 					.background(lerp(from, surface, seg(f, .05f, .5f)))
+					.then(if (LocalEpaperMode.current && fullW >= with(density) { 600.dp.toPx() })
+						Modifier.border(2.dp, Color.Black, RoundedCornerShape(corner)) else Modifier)
 					.draggable(
 						state = drag,
 						orientation = Orientation.Vertical,

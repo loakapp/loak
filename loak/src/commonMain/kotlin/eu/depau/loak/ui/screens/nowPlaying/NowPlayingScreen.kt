@@ -1,5 +1,7 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.BorderStroke
 import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -592,7 +594,9 @@ private fun NowPlayingSidePane(
 	val sheet = LocalPlayerSheet.current
 	Surface(
 		modifier = modifier,
-		shape = if (docked) ContinuousRoundedRectangle(topStart = 28.dp, bottomStart = 28.dp)
+		border = if (LocalEpaperMode.current) BorderStroke(2.dp, Color.Black) else null,
+		shape = if (LocalEpaperMode.current) RectangleShape
+		else if (docked) ContinuousRoundedRectangle(topStart = 28.dp, bottomStart = 28.dp)
 		else ContinuousRoundedRectangle(28.dp),
 		// opaque enough that the queue's secondary text reads over a bright cover
 		color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalEpaperMode.current) 1f else .72f)

@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.di.LocalMouseInUse
 import eu.depau.loak.icons.outlined.Settings
 import eu.depau.loak.icons.outlined.MoreVert
 import eu.depau.loak.generated.resources.action_more
@@ -133,7 +134,7 @@ private fun Actions(
 	val backStack = LocalNavStack.current
 
 	refreshButtonSlot()?.let { slot ->
-		TooltipBox("${stringResource(Res.string.action_refresh)} (F5)") {
+		TooltipBox(stringResource(Res.string.action_refresh) + if (LocalMouseInUse.current) " (F5)" else "") {
 			IconButton(onClick = { slot.refresh?.invoke() }) { RefreshIcon(slot) }
 		}
 	}

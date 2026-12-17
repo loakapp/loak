@@ -1,5 +1,9 @@
 package eu.depau.loak.ui.screens.search.components
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +71,7 @@ fun SearchScreenTopBar(
 
 	// wide windows: the field is a filled pill, at most 720 dp wide
 	val expanded = LocalPlatformContext.current.isExpanded()
+	val paper = LocalEpaperMode.current
 	Row(
 		modifier = if (expanded) Modifier.height(72.dp).padding(end = 16.dp) else Modifier,
 		verticalAlignment = Alignment.CenterVertically
@@ -100,10 +105,13 @@ fun SearchScreenTopBar(
 						.widthIn(max = 720.dp)
 						.fillMaxWidth()
 						.height(56.dp)
-						.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+						.then(if (paper) Modifier.background(Color.White).border(1.dp, Color.Black, RectangleShape)
+							else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape))
 						.padding(start = 20.dp, end = 8.dp)
 					else Modifier
 						.height(72.dp)
+						.then(if (paper) Modifier.padding(vertical = 10.dp)
+							.background(Color.White).border(1.dp, Color.Black) else Modifier)
 						.padding(start = if (nested) 0.dp else 18.dp)
 				)
 				.focusRequester(focusRequester),

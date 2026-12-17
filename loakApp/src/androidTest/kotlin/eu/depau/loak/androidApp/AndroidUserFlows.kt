@@ -2,6 +2,8 @@ package eu.depau.loak.androidApp
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
+import java.io.File
 import android.media.AudioManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,6 +16,23 @@ import eu.depau.loak.shared.MediaPlayerViewModel
 import eu.depau.loak.uitest.LargeLibraryFlows
 import eu.depau.loak.uitest.UserFlows
 import org.koin.mp.KoinPlatform
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertDoesNotExist
+import eu.depau.loak.uitest.click
+import eu.depau.loak.uitest.description
+import eu.depau.loak.uitest.logIn
+import eu.depau.loak.uitest.navigateUp
+import eu.depau.loak.uitest.closePlayer
+import eu.depau.loak.uitest.longClick
+import eu.depau.loak.uitest.openPlayer
+import eu.depau.loak.uitest.pauseIfPlaying
+import eu.depau.loak.uitest.tab
+import eu.depau.loak.uitest.openSettings
+import eu.depau.loak.uitest.openTab
+import eu.depau.loak.uitest.text
+import eu.depau.loak.uitest.type
+import eu.depau.loak.uitest.waitForText
+import org.junit.Test
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import kotlin.time.Duration
@@ -30,9 +49,82 @@ import kotlin.time.Duration.Companion.minutes
 class AndroidUserFlows : UserFlows() {
 	override fun runApp(flow: suspend ComposeUiTest.() -> Unit) = runAndroidApp(flow)
 
+	@Test
+	fun epaperModeKeepsLibraryNavigationAndOffersManualRefresh() = runAndroidApp({
+		logIn()
+		openSettings()
+		click("Appearance")
+		click("On")
+		navigateUp()
+
+		openTab("Home")
+		waitForText("Quick picks")
+		click(description("Refresh") and hasClickAction())
+		waitForText("Quick picks")
+		recordEpaperScreenshot("home-on")
+
+		openTab("Playlists")
+		waitForText("UI Test Mix")
+		openTab("Explore")
+		waitForText("In your library")
+		openTab("Library")
+		click("Albums")
+		waitForText("First Light")
+		click("First Light")
+		waitForText("Morning Static")
+		click("Morning Static")
+		openPlayer("Morning Static")
+		pauseIfPlaying()
+		recordEpaperScreenshot("player-on")
+		click(tab("Lyrics"))
+		waitForText("First line of the test lyrics")
+		click(tab("Up next"))
+		waitForText("Low Tide")
+		closePlayer()
+		openTab("Library")
+		click("Artists")
+		waitForText("Basalt Echo")
+		openTab("Library")
+		click("Songs")
+		longClick("Signal Fire")
+		waitForText("Signal Fire")
+		recordEpaperScreenshot("song-menu-on")
+		InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(
+			android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+		)
+		openTab("Home")
+		click(text("Search your library") or description("Search"))
+		type(text("Search", substring = true), "Copper")
+		waitForText("Copper Lines")
+		recordEpaperScreenshot("search-on")
+
+		openTab("Home")
+		openSettings()
+		click("Appearance")
+		click("Off")
+		navigateUp()
+		openTab("Home")
+		waitForText("Quick picks")
+		onNode(description("Refresh") and hasClickAction()).assertDoesNotExist()
+		recordEpaperScreenshot("home-off")
+	}, 3.minutes)
+
 	// the emulator has an audio output
 	override fun playbackProgress() =
 		KoinPlatform.getKoin().get<MediaPlayerViewModel>().uiState.value.progress
+}
+
+/** Gradle managed devices collect this directory as additional test output. */
+private fun recordEpaperScreenshot(name: String) {
+	val output = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+	val file = File(output, "epaper-$name.png")
+	file.parentFile?.mkdirs()
+	val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+	try {
+		file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+	} finally {
+		bitmap.recycle()
+	}
 }
 
 /** The large-library flows on the real Android app, like [AndroidUserFlows]. */

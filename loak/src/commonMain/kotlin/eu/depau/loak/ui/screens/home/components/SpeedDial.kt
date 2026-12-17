@@ -1,5 +1,11 @@
 package eu.depau.loak.ui.screens.home.components
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import eu.depau.loak.ui.components.common.LocalAvailability
 import eu.depau.loak.ui.components.common.unavailable
 import eu.depau.loak.ui.components.common.SpecialPlaylistCover
@@ -153,7 +159,8 @@ fun FeelingLuckyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
 	// a Surface, as Sonic journey's card: it sets the content color the title is drawn in
 	Surface(
 		onClick = onClick,
-		shape = RoundedCornerShape(12.dp),
+		shape = if (LocalEpaperMode.current) RectangleShape else RoundedCornerShape(12.dp),
+		border = if (LocalEpaperMode.current) BorderStroke(1.dp, Color.Black) else null,
 		color = MaterialTheme.colorScheme.surfaceContainer,
 		modifier = modifier.fillMaxWidth()
 	) {
@@ -322,9 +329,16 @@ private fun PageDots(count: Int, current: Int) {
 		horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
 	) {
 		repeat(count) { page ->
+			val selected = page == current
+			val paper = LocalEpaperMode.current
 			Box(
-				Modifier.size(6.dp).background(
-					if (page == current) MaterialTheme.colorScheme.primary
+				Modifier.size(6.dp).then(
+					if (paper) Modifier.border(1.dp, Color.Black, CircleShape)
+						.semantics { this.selected = selected }
+					else Modifier
+				).background(
+					if (selected) MaterialTheme.colorScheme.primary
+					else if (paper) Color.White
 					else MaterialTheme.colorScheme.outlineVariant,
 					CircleShape
 				)

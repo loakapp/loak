@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.di.LocalMouseInUse
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -97,7 +98,7 @@ fun NestedTopBar(
 			) {
 				actions()
 				refreshButtonSlot()?.let { slot ->
-					TooltipBox("${stringResource(Res.string.action_refresh)} (F5)") {
+					TooltipBox(stringResource(Res.string.action_refresh) + if (LocalMouseInUse.current) " (F5)" else "") {
 						TopBarButton(onClick = { slot.refresh?.invoke() }) { RefreshIcon(slot) }
 					}
 				}

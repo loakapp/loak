@@ -1,6 +1,8 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.rows
 
 import eu.depau.loak.ui.theme.LocalEpaperMode
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -82,6 +84,9 @@ fun NowPlayingButtonsRow() {
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val scale = remember { Animatable(1f) }
 	val enabled = playerState.currentSong != null
+	fun Modifier.paperOutline(selected: Boolean = false) =
+		if (epaper) border(if (selected) 2.dp else 1.dp, Color.Black) else this
+
 	val haptics = rememberHaptics()
 	// a cycle (off, all, one): the click can't tell which comes next, the state can
 	ToggleHaptic(on = playerState.repeatMode != 0, state = playerState.repeatMode)
@@ -122,9 +127,12 @@ fun NowPlayingButtonsRow() {
 		verticalAlignment = Alignment.CenterVertically
 	) {
 		if (!compact) IconButton(
+			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
+			colors = paperButtonColors(epaper && playerState.isShuffleEnabled),
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)
+				.paperOutline(playerState.isShuffleEnabled)
 				.semantics {
 					toggleableState = ToggleableState(playerState.isShuffleEnabled)
 				},
@@ -143,7 +151,8 @@ fun NowPlayingButtonsRow() {
 			)
 		}
 		IconButton(
-			modifier = Modifier.weight(1f).aspectRatio(1f),
+			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
+			modifier = Modifier.weight(1f).aspectRatio(1f).paperOutline(),
 			onClick = {
 				player.previous()
 			},
@@ -156,11 +165,12 @@ fun NowPlayingButtonsRow() {
 			)
 		}
 		IconButton(
+			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
 			modifier = Modifier
 				.weight(1.3f)
 				.aspectRatio(1f)
 				.scale(scale.value)
-				.clip(CircleShape)
+				.clip(if (epaper) RectangleShape else CircleShape)
 				.indication(interactionSource, ripple(color = Color.Black)),
 			colors = IconButtonDefaults.filledIconButtonColors(),
 			onClick = {
@@ -213,7 +223,8 @@ fun NowPlayingButtonsRow() {
 			}
 		}
 		IconButton(
-			modifier = Modifier.weight(1f).aspectRatio(1f),
+			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
+			modifier = Modifier.weight(1f).aspectRatio(1f).paperOutline(),
 			onClick = {
 				player.next()
 			},
@@ -226,9 +237,12 @@ fun NowPlayingButtonsRow() {
 			)
 		}
 		if (!compact) IconButton(
+			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
+			colors = paperButtonColors(epaper && playerState.repeatMode != 0),
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)
+				.paperOutline(playerState.repeatMode != 0)
 				.semantics {
 					stateDescription = repeatStateDescription
 				},
@@ -249,3 +263,8 @@ fun NowPlayingButtonsRow() {
 		}
 	}
 }
+
+
+@Composable
+private fun paperButtonColors(selected: Boolean) =
+	if (selected) IconButtonDefaults.filledIconButtonColors() else IconButtonDefaults.iconButtonColors()

@@ -1,5 +1,8 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.material3.IconButtonDefaults
 import eu.depau.loak.di.CoverArtId
 import eu.depau.loak.ui.util.escapeToDismiss
 import androidx.compose.animation.core.animateDpAsState
@@ -293,6 +296,7 @@ fun PlayerBar(
 								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
 							}
 							FilledIconButton(
+								shape = if (LocalEpaperMode.current) RectangleShape else IconButtonDefaults.filledShape,
 								onClick = {
 									haptics.toggle(playerState.isPaused)
 									if (playerState.isPaused) player.resume() else player.pause()

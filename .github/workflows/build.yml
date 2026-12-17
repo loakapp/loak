@@ -394,6 +394,14 @@ jobs:
             -Ploak.uiTestBuildType=minified \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
+      - name: Upload E-paper UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: loak-ui-epaper-android
+          path: loakApp/build/outputs/managed_device_android_test_additional_output/**/epaper-*.png
+          if-no-files-found: ignore
+
       - name: Upload failures
         if: failure()
         uses: actions/upload-artifact@v6

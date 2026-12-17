@@ -17,7 +17,6 @@ import eu.depau.loak.uitest.LargeLibraryFlows
 import eu.depau.loak.uitest.UserFlows
 import org.koin.mp.KoinPlatform
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.assertDoesNotExist
 import eu.depau.loak.uitest.click
 import eu.depau.loak.uitest.description
 import eu.depau.loak.uitest.logIn

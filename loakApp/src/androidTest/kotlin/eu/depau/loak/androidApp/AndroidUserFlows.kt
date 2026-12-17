@@ -3,9 +3,13 @@ package eu.depau.loak.androidApp
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import java.io.File
 import android.media.AudioManager
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -64,6 +68,7 @@ class AndroidUserFlows : UserFlows() {
 
 		openTab("Playlists")
 		waitForText("UI Test Mix")
+		recordEpaperScreenshot("playlists-on")
 		openTab("Explore")
 		waitForText("In your library")
 		openTab("Library")
@@ -80,9 +85,9 @@ class AndroidUserFlows : UserFlows() {
 		click(tab("Up next"))
 		waitForText("Low Tide")
 		closePlayer()
-		openTab("Library")
-		click("Artists")
-		waitForText("Basalt Echo")
+		click(text("Aurora Test") and hasClickAction())
+		waitForText("Second Wind")
+		openTab("Home")
 		openTab("Library")
 		click("Songs")
 		longClick("Signal Fire")
@@ -122,16 +127,24 @@ class AndroidUserFlows : UserFlows() {
 }
 
 /** Gradle managed devices collect this directory as additional test output. */
-private fun recordEpaperScreenshot(name: String) {
-	val output = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
-	val file = File(output, "epaper-$name.png")
-	file.parentFile?.mkdirs()
-	val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-	try {
-		file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-	} finally {
-		bitmap.recycle()
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.recordEpaperScreenshot(name: String) {
+	val output = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+	if (output.isNullOrBlank()) {
+		Log.w("EpaperScreenshot", "No additional test output directory")
+		return
 	}
+	runCatching {
+		val file = File(output, "epaper-$name.png")
+		file.parentFile?.mkdirs()
+		val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+			?: onRoot().captureToImage().asAndroidBitmap()
+		try {
+			file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+		} finally {
+			bitmap.recycle()
+		}
+	}.onFailure { Log.w("EpaperScreenshot", "Could not capture $name", it) }
 }
 
 /** The large-library flows on the real Android app, like [AndroidUserFlows]. */

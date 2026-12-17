@@ -3,6 +3,7 @@ package eu.depau.loak.ui.screens.nowPlaying
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.BorderStroke
 import eu.depau.loak.ui.theme.LocalEpaperMode
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -463,7 +464,7 @@ private fun CollapsedPlayerRow(song: DomainSong?, modifier: Modifier = Modifier)
 				style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
 			)
 		}
-		IconButton(onClick = { if (playerState.isPaused) player.resume() else player.pause() }) {
+		PaperPlayerButton(onClick = { if (playerState.isPaused) player.resume() else player.pause() }, active = true) {
 			PlayPauseIcon(playerState)
 		}
 	}

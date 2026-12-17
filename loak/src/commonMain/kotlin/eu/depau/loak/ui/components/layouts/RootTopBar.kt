@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.ui.theme.searchFieldStyle
 import eu.depau.loak.di.LocalMouseInUse
 import eu.depau.loak.icons.outlined.Settings
 import eu.depau.loak.icons.outlined.MoreVert
@@ -38,7 +39,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -185,14 +185,16 @@ internal fun SearchTopBarAction(searchCategory: SearchCategory) {
 	val backStack = LocalNavStack.current
 
 	if (LocalPlatformContext.current.isExpanded()) {
+		val field = searchFieldStyle()
 		Surface(
 			onClick = dropUnlessResumed {
 				backStack.add(Screen.Search(nested = true, category = searchCategory))
 			},
 			modifier = Modifier.padding(end = 4.dp).width(360.dp).height(48.dp),
-			shape = CircleShape,
-			color = MaterialTheme.colorScheme.surfaceContainerHigh,
-			contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+			shape = field.shape,
+			color = field.surface,
+			contentColor = field.content,
+			border = field.border
 		) {
 			Row(
 				modifier = Modifier.padding(horizontal = 16.dp),

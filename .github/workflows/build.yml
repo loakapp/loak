@@ -404,7 +404,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: loak-ui-epaper-android
-          path: loakApp/build/outputs/managed_device_android_test_additional_output/**/epaper-*.png
+          path: loakApp/build/**/epaper-*.png
           if-no-files-found: ignore
 
       - name: Upload failures

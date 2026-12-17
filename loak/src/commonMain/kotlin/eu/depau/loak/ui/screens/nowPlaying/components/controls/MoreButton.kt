@@ -1,10 +1,10 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.controls
 
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import eu.depau.loak.ui.screens.nowPlaying.components.rows.LocalCompactTransport
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,12 +60,12 @@ fun NowPlayingMoreButton() {
 		(if (expanded) song else currentSong)?.coverArtId
 	)
 
-	IconButton(
+	PaperPlayerButton(
 		onClick = {
 			song = currentSong
 			expanded = true
 		},
-		colors = IconButtonDefaults.filledTonalIconButtonColors(),
+		normalColors = IconButtonDefaults.filledTonalIconButtonColors(),
 		modifier = Modifier.size(32.dp),
 		enabled = currentSong != null
 	) {

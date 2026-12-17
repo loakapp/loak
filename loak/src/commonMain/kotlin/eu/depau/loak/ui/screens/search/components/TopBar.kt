@@ -1,19 +1,10 @@
 package eu.depau.loak.ui.screens.search.components
 
-import eu.depau.loak.ui.theme.LocalEpaperMode
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.foundation.background
+import eu.depau.loak.ui.theme.searchFieldStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.isExpanded
 import eu.depau.loak.generated.resources.action_search_library
@@ -75,7 +66,7 @@ fun SearchScreenTopBar(
 
 	// wide windows: the field is a filled pill, at most 720 dp wide
 	val expanded = LocalPlatformContext.current.isExpanded()
-	val paper = LocalEpaperMode.current
+	val fieldStyle = searchFieldStyle()
 	Row(
 		modifier = if (expanded) Modifier.height(72.dp).padding(end = 16.dp) else Modifier,
 		verticalAlignment = Alignment.CenterVertically
@@ -109,25 +100,11 @@ fun SearchScreenTopBar(
 						.widthIn(max = 720.dp)
 						.fillMaxWidth()
 						.height(56.dp)
-						.then(if (paper) Modifier.background(Color.White).border(1.dp, Color.Black, RectangleShape)
-							else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape))
+						.then(fieldStyle.applyTo(Modifier))
 						.padding(start = 20.dp, end = 8.dp)
 					else Modifier
 						.height(72.dp)
-						.then(if (paper) Modifier.drawBehind {
-							val inset = 10.dp.toPx()
-							val line = 1.dp.toPx()
-							val h = (size.height - 2 * inset).coerceAtLeast(0f)
-							drawRect(Color.White, Offset(0f, inset), Size(size.width, h))
-							if (size.width > line && h > line) {
-								drawRect(
-									Color.Black,
-									Offset(line / 2, inset + line / 2),
-									Size(size.width - line, h - line),
-									style = Stroke(line)
-								)
-							}
-						} else Modifier)
+						.then(fieldStyle.outlineCompact(Modifier, 10.dp))
 						.padding(start = if (nested) 0.dp else 18.dp)
 				)
 				.focusRequester(focusRequester),

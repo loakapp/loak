@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import eu.depau.loak.ui.components.sheets.ModalBottomSheet
@@ -244,7 +244,7 @@ private fun ScheduleSheet(entry: CronEntry, onDismissRequest: () -> Unit, onSave
 				when (schedule.every) {
 					Every.Week -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 						(1..7).map { it % 7 }.forEach { day ->
-							FilterChip(
+							PaperAwareFilterChip(
 								selected = day in schedule.days,
 								onClick = {
 									val days = if (day in schedule.days) schedule.days - day else schedule.days + day

@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import eu.depau.loak.ui.components.sheets.ModalBottomSheet
@@ -123,7 +123,7 @@ fun <T> SortSheet(
 					horizontalArrangement = Arrangement.spacedBy(8.dp)
 				) {
 					DomainFilter.entries.forEach { filter ->
-						FilterChip(
+						PaperAwareFilterChip(
 							selected = selectedFilters.contains(filter),
 							onClick = { onToggleFilter(filter) },
 							label = {

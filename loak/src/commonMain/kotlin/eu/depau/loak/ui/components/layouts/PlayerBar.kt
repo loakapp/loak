@@ -1,8 +1,5 @@
 package eu.depau.loak.ui.components.layouts
 
-import eu.depau.loak.ui.theme.LocalEpaperMode
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.material3.IconButtonDefaults
 import eu.depau.loak.di.CoverArtId
 import eu.depau.loak.ui.util.escapeToDismiss
 import androidx.compose.animation.core.animateDpAsState
@@ -43,7 +40,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
+import eu.depau.loak.ui.theme.PaperPlayerToggleButton
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Surface
@@ -282,7 +280,7 @@ fun PlayerBar(
 							verticalAlignment = Alignment.CenterVertically,
 							horizontalArrangement = Arrangement.spacedBy(4.dp)
 						) {
-							IconToggleButton(
+							PaperPlayerToggleButton(
 								checked = playerState.isShuffleEnabled,
 								onCheckedChange = { haptics.toggle(it); player.toggleShuffle() },
 								enabled = interactive
@@ -292,11 +290,10 @@ fun PlayerBar(
 									stringResource(Res.string.action_shuffle)
 								)
 							}
-							IconButton(onClick = { player.previous() }, enabled = interactive) {
+							PaperPlayerButton(onClick = { player.previous() }, enabled = interactive) {
 								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
 							}
 							FilledIconButton(
-								shape = if (LocalEpaperMode.current) RectangleShape else IconButtonDefaults.filledShape,
 								onClick = {
 									haptics.toggle(playerState.isPaused)
 									if (playerState.isPaused) player.resume() else player.pause()
@@ -306,10 +303,10 @@ fun PlayerBar(
 							) {
 								PlayPauseIcon(playerState)
 							}
-							IconButton(onClick = { player.next() }, enabled = interactive) {
+							PaperPlayerButton(onClick = { player.next() }, enabled = interactive) {
 								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song))
 							}
-							IconToggleButton(
+							PaperPlayerToggleButton(
 								checked = playerState.repeatMode != 0,
 								onCheckedChange = { player.toggleRepeat() },
 								enabled = interactive

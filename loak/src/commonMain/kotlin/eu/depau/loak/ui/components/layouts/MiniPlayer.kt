@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import eu.depau.loak.di.CoverArtId
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -319,13 +320,14 @@ fun MiniPlayer(
 								PlayPauseIcon(playerState, Modifier.size(iconSize), animated = !epaper)
 							}
 							// skipping is a swipe on the player, so the second button stars the song
-							IconButton(
+							PaperPlayerButton(
+								active = songIsStarred,
 								onClick = {
 									haptics.toggle(!songIsStarred)
 									nowPlayingViewModel.starSong(!songIsStarred)
 								},
 								enabled = isInteractive && !isRadio,
-								colors = IconButtonDefaults.iconButtonVibrantColors()
+								normalColors = IconButtonDefaults.iconButtonVibrantColors()
 							) {
 								Icon(
 									imageVector = if (songIsStarred) Icons.Filled.Star else Icons.Outlined.Star,

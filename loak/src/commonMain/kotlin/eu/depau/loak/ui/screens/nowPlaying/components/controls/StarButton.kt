@@ -1,8 +1,8 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.controls
 
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +27,13 @@ fun NowPlayingStarButton(
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 	val haptics = rememberHaptics()
-	IconButton(
+	PaperPlayerButton(
 		onClick = {
 			haptics.toggle(!songIsStarred)
 			onSetSongIsStarred(!songIsStarred)
 		},
-		colors = IconButtonDefaults.filledTonalIconButtonColors(),
+		active = songIsStarred,
+		normalColors = IconButtonDefaults.filledTonalIconButtonColors(),
 		modifier = Modifier.size(32.dp),
 		enabled = playerState.currentSong != null
 	) {

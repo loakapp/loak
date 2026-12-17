@@ -28,6 +28,8 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -180,7 +182,8 @@ fun Karaoke(state: PlayerSheetState) {
 					) {
 						FilledIconButton(
 							onClick = { state.karaoke = false },
-							colors = IconButtonDefaults.filledTonalIconButtonColors()
+							colors = if (LocalEpaperMode.current) IconButtonDefaults.filledIconButtonColors()
+							else IconButtonDefaults.filledTonalIconButtonColors()
 						) {
 							Icon(Icons.Outlined.FullscreenExit, stringResource(Res.string.action_exit_karaoke))
 						}
@@ -209,13 +212,13 @@ fun Karaoke(state: PlayerSheetState) {
 							verticalAlignment = Alignment.CenterVertically,
 							horizontalArrangement = Arrangement.spacedBy(24.dp)
 						) {
-							IconButton(onClick = player::previous) {
+							PaperPlayerButton(onClick = player::previous) {
 								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song), tint = ink)
 							}
 							FilledIconButton(onClick = player::togglePlay) {
 								PlayPauseIcon(playerState)
 							}
-							IconButton(onClick = player::next) {
+							PaperPlayerButton(onClick = player::next) {
 								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song), tint = ink)
 							}
 						}

@@ -1,8 +1,8 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.rows
 
+import eu.depau.loak.ui.theme.EpaperControlTokens
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import eu.depau.loak.ui.theme.LocalEpaperMode
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -84,8 +83,7 @@ fun NowPlayingButtonsRow() {
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val scale = remember { Animatable(1f) }
 	val enabled = playerState.currentSong != null
-	fun Modifier.paperOutline(selected: Boolean = false) =
-		if (epaper) border(if (selected) 2.dp else 1.dp, Color.Black) else this
+	val spinnerColor = if (epaper && !enabled) EpaperControlTokens.ink else MaterialTheme.colorScheme.onPrimary
 
 	val haptics = rememberHaptics()
 	// a cycle (off, all, one): the click can't tell which comes next, the state can
@@ -126,13 +124,11 @@ fun NowPlayingButtonsRow() {
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
 		verticalAlignment = Alignment.CenterVertically
 	) {
-		if (!compact) IconButton(
-			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
-			colors = paperButtonColors(epaper && playerState.isShuffleEnabled),
+		if (!compact) PaperPlayerButton(
+			active = playerState.isShuffleEnabled,
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)
-				.paperOutline(playerState.isShuffleEnabled)
 				.semantics {
 					toggleableState = ToggleableState(playerState.isShuffleEnabled)
 				},
@@ -150,9 +146,8 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(24.dp)
 			)
 		}
-		IconButton(
-			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
-			modifier = Modifier.weight(1f).aspectRatio(1f).paperOutline(),
+		PaperPlayerButton(
+			modifier = Modifier.weight(1f).aspectRatio(1f),
 			onClick = {
 				player.previous()
 			},
@@ -164,15 +159,15 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(32.dp)
 			)
 		}
-		IconButton(
-			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
+		PaperPlayerButton(
 			modifier = Modifier
 				.weight(1.3f)
 				.aspectRatio(1f)
 				.scale(scale.value)
-				.clip(if (epaper) RectangleShape else CircleShape)
+				.clip(CircleShape)
 				.indication(interactionSource, ripple(color = Color.Black)),
-			colors = IconButtonDefaults.filledIconButtonColors(),
+			active = true,
+			normalColors = IconButtonDefaults.filledIconButtonColors(),
 			onClick = {
 				haptics.toggle(playerState.isPaused)
 				player.togglePlay()
@@ -191,8 +186,8 @@ fun NowPlayingButtonsRow() {
 				// song playing keeps being the user's to pause
 				if (playerState.isBuildingMix) CircularProgressIndicator(
 					Modifier.fillMaxSize(),
-					color = MaterialTheme.colorScheme.onPrimary,
-					trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .5f),
+					color = spinnerColor,
+					trackColor = spinnerColor.copy(alpha = .5f),
 					strokeWidth = 3.dp
 				)
 				AnimatedContent(playerState.isLoading) { isBuffering ->
@@ -215,16 +210,15 @@ fun NowPlayingButtonsRow() {
 					} else {
 						CircularProgressIndicator(
 							Modifier.size(40.dp),
-							color = MaterialTheme.colorScheme.onPrimary,
-							trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .5f),
+							color = spinnerColor,
+							trackColor = spinnerColor.copy(alpha = .5f),
 						)
 					}
 				}
 			}
 		}
-		IconButton(
-			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
-			modifier = Modifier.weight(1f).aspectRatio(1f).paperOutline(),
+		PaperPlayerButton(
+			modifier = Modifier.weight(1f).aspectRatio(1f),
 			onClick = {
 				player.next()
 			},
@@ -236,13 +230,11 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(32.dp)
 			)
 		}
-		if (!compact) IconButton(
-			shape = if (epaper) RectangleShape else IconButtonDefaults.standardShape,
-			colors = paperButtonColors(epaper && playerState.repeatMode != 0),
+		if (!compact) PaperPlayerButton(
+			active = playerState.repeatMode != 0,
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)
-				.paperOutline(playerState.repeatMode != 0)
 				.semantics {
 					stateDescription = repeatStateDescription
 				},
@@ -263,8 +255,3 @@ fun NowPlayingButtonsRow() {
 		}
 	}
 }
-
-
-@Composable
-private fun paperButtonColors(selected: Boolean) =
-	if (selected) IconButtonDefaults.filledIconButtonColors() else IconButtonDefaults.iconButtonColors()

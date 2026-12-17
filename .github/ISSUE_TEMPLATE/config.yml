@@ -1,7 +1,0 @@
-contact_links:
-  - name: "Discussions"
-    url: https://github.com/loakapp/loak/discussions
-    about: Questions, known issues, announcements & more
-  - name: "Downloads"
-    url: https://github.com/loakapp/loak/releases
-    about: List of available downloads for Lo'ak

@@ -52,11 +52,18 @@ import dev.zt64.compose.pipette.RingColorPicker
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.PlatformType
 import eu.depau.loak.domain.manager.PreferenceManager
+import eu.depau.loak.domain.models.settings.EpaperMode
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
 import eu.depau.loak.domain.models.settings.isDark
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.option_color_theme
+import eu.depau.loak.generated.resources.option_epaper
+import eu.depau.loak.generated.resources.option_epaper_auto
+import eu.depau.loak.generated.resources.label_on
+import eu.depau.loak.generated.resources.option_off
+import eu.depau.loak.generated.resources.subtitle_epaper
+import eu.depau.loak.generated.resources.subtitle_epaper_android
 import eu.depau.loak.generated.resources.option_dynamic_theming
 import eu.depau.loak.generated.resources.option_enable_ratings
 import eu.depau.loak.generated.resources.option_palette_style
@@ -115,6 +122,33 @@ fun SettingsAppearanceScreen() {
 							)
 						}
 					}
+				}
+
+				SettingsGroup(title = { Text(stringResource(Res.string.option_epaper)) }) {
+					SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+						EpaperMode.entries.forEachIndexed { index, mode ->
+							val label = when (mode) {
+								EpaperMode.Auto -> Res.string.option_epaper_auto
+								EpaperMode.On -> Res.string.label_on
+								EpaperMode.Off -> Res.string.option_off
+							}
+							SegmentedButton(
+								shape = SegmentedButtonDefaults.itemShape(index, EpaperMode.entries.size),
+								onClick = { preferenceManager.epaperPreference = mode },
+								selected = preferenceManager.epaperPreference == mode,
+								label = { Text(stringResource(label)) }
+							)
+						}
+					}
+					val android = platformContext.platformType == PlatformType.Android
+					Text(
+						stringResource(
+							if (android && preferenceManager.epaperMode) Res.string.subtitle_epaper_android
+							else Res.string.subtitle_epaper
+						),
+						style = MaterialTheme.typography.bodySmall,
+						modifier = Modifier.padding(horizontal = 12.dp)
+					)
 				}
 
 				ColorsGroup()

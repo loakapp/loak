@@ -61,6 +61,7 @@ fun LyricsScreenKaraokeText(
 		animationSpec = spring(stiffness = Spring.StiffnessLow, visibilityThreshold = 0.001f)
 	)
 
+	val epaper = preferenceManager.epaperMode
 	val lyricsBrightInactive = preferenceManager.lyricsBrightInactive
 
 	val isRtl = textLayoutResult?.let { layout ->
@@ -93,13 +94,16 @@ fun LyricsScreenKaraokeText(
 			fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
 			textAlign = if (LocalLyricsCentered.current) TextAlign.Center else if (isRtl) TextAlign.End else TextAlign.Start,
 			style = MaterialTheme.typography.headlineLargeEmphasized,
-			color = if (lyricsBrightInactive) Color.White.copy(alpha = alphaTransition * 0.4f)
-			else MaterialTheme.colorScheme.onSurface.copy(alpha = alphaTransition * 0.4f),
+			color = when {
+				epaper -> if (isActive || !isSynced) Color.Black else Color.DarkGray
+				lyricsBrightInactive -> Color.White.copy(alpha = alphaTransition * 0.4f)
+				else -> MaterialTheme.colorScheme.onSurface.copy(alpha = alphaTransition * 0.4f)
+			},
 			onTextLayout = { textLayoutResult = it },
 			modifier = Modifier.fillMaxWidth()
 		)
 
-		if (isActive) {
+		if (isActive && !epaper) {
 			Text(
 				text = text,
 				fontSize = LocalLyricsFontSize.current,

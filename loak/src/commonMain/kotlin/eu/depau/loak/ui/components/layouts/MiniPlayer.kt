@@ -66,6 +66,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import eu.depau.loak.ui.theme.ContinuousRoundedRectangle
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_close_player
@@ -135,9 +136,11 @@ fun MiniPlayer(
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val imageLoader = koinInject<ImageLoader>()
-	val model = remember(song?.coverArtId) {
+	val epaper = preferenceManager.epaperMode
+	val model = remember(song?.coverArtId, epaper) {
 		ImageRequest.Builder(coilPlatformContext)
 			.data(song?.coverArtId?.let { CoverArtId(it) })
+			.apply { if (epaper) crossfade(false) }
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()
@@ -313,7 +316,7 @@ fun MiniPlayer(
 								enabled = isInteractive,
 								modifier = Modifier.size(48.dp)
 							) {
-								PlayPauseIcon(playerState, Modifier.size(iconSize), animated = true)
+								PlayPauseIcon(playerState, Modifier.size(iconSize), animated = !epaper)
 							}
 							// skipping is a swipe on the player, so the second button stars the song
 							IconButton(
@@ -353,9 +356,8 @@ fun MiniPlayer(
 				val alpha by animateFloatAsState(
 					if (dragging) 1f else .7f
 				)
-				val progress by animateFloatAsState(
-					playerState.progress.coerceIn(0f, 1f)
-				)
+				val position = playerState.progress.coerceIn(0f, 1f)
+				val progress = if (epaper) position else animateFloatAsState(position).value
 				val alignment = if (detached) Alignment.BottomStart else Alignment.TopStart
 				Box(
 					modifier = Modifier

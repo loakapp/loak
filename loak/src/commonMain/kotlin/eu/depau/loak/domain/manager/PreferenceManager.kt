@@ -22,6 +22,7 @@ import eu.depau.loak.domain.models.settings.QuickPicksDecay
 import eu.depau.loak.domain.models.settings.ReplayGainMode
 import eu.depau.loak.domain.models.settings.StartupQueue
 import eu.depau.loak.domain.models.settings.StreamingQuality
+import eu.depau.loak.domain.models.settings.EpaperMode
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
 import com.russhwolf.settings.Settings as KmpSettings
@@ -32,6 +33,7 @@ import eu.depau.loak.di.recordPiiIdentifier
 class PreferenceManager(
 	settings: KmpSettings,
 	checkForUpdatesByDefault: Boolean = true,
+	private val epaperDetected: Boolean = false,
 ) : BasePreferenceManager(settings) {
     var queueInfoType by (preference(QueueInfoType.Full))
 	var nowPlayingBackgroundStyle by preference(NowPlayingBackgroundStyle.Dynamic)
@@ -230,6 +232,8 @@ class PreferenceManager(
 	// theme related settings
 	var theme by preference(Theme.Dynamic)
 	var themeMode by preference(ThemeMode.System)
+	var epaperPreference by preference(EpaperMode.Auto)
+	val epaperMode get() = epaperPreference.enabled(epaperDetected)
 	var dynamicTheming by preference(true)
 	private var pickedPaletteStyle by preference("paletteStyle", PaletteStyle.TonalSpot)
 	// a style saved by a version that had no per-theme styles was picked

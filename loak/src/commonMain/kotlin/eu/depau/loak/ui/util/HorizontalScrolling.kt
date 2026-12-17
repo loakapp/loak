@@ -1,6 +1,8 @@
 package eu.depau.loak.ui.util
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -33,6 +36,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import eu.depau.loak.generated.resources.Res
+import eu.depau.loak.generated.resources.action_scroll_backward
+import eu.depau.loak.generated.resources.action_scroll_forward
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import org.jetbrains.compose.resources.stringResource
+import kotlin.coroutines.EmptyCoroutineContext
 import eu.depau.loak.icons.Icons
 import eu.depau.loak.icons.outlined.ChevronForward
 import kotlinx.coroutines.launch
@@ -68,10 +77,13 @@ fun Modifier.verticalWheelToParent(): Modifier = composed {
 		}
 }
 
-/**
- * Arrow buttons at the sides of a horizontal list, shown while a mouse hovers it (touch
- * never hovers, so phones don't get them).
- */
+// Only the arrow's own scroll runs without intermediate frames. Leave finger and wheel
+// input alone, including the pager's snap and the parent list's nested scroll.
+private object InstantPage : MotionDurationScale {
+	override val scaleFactor = 0f
+}
+
+/** Hover controls also double as tap targets on e-paper, where a swipe redraws the row. */
 @Composable
 fun HorizontalScrollArrows(
 	canScrollBackward: Boolean,
@@ -84,24 +96,27 @@ fun HorizontalScrollArrows(
 	val interactionSource = remember { MutableInteractionSource() }
 	val hovered by interactionSource.collectIsHoveredAsState()
 	val scope = rememberCoroutineScope()
+	val epaper = LocalEpaperMode.current
+	val showArrows = epaper || hovered
+	val scrollContext = if (epaper) InstantPage else EmptyCoroutineContext
 
 	Box(modifier.hoverable(interactionSource)) {
 		content()
 		AnimatedVisibility(
-			visible = hovered && canScrollBackward,
-			enter = fadeIn(),
-			exit = fadeOut(),
+			visible = showArrows && canScrollBackward,
+			enter = if (epaper) EnterTransition.None else fadeIn(),
+			exit = if (epaper) ExitTransition.None else fadeOut(),
 			modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp)
 		) {
-			ArrowButton(back = true) { scope.launch { onBackward() } }
+			ArrowButton(back = true) { scope.launch(scrollContext) { onBackward() } }
 		}
 		AnimatedVisibility(
-			visible = hovered && canScrollForward,
-			enter = fadeIn(),
-			exit = fadeOut(),
+			visible = showArrows && canScrollForward,
+			enter = if (epaper) EnterTransition.None else fadeIn(),
+			exit = if (epaper) ExitTransition.None else fadeOut(),
 			modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)
 		) {
-			ArrowButton(back = false) { scope.launch { onForward() } }
+			ArrowButton(back = false) { scope.launch(scrollContext) { onForward() } }
 		}
 	}
 }
@@ -114,7 +129,9 @@ private fun ArrowButton(back: Boolean, onClick: () -> Unit) {
 	) {
 		Icon(
 			Icons.Outlined.ChevronForward,
-			contentDescription = null,
+			contentDescription = stringResource(
+				if (back) Res.string.action_scroll_backward else Res.string.action_scroll_forward
+			),
 			modifier = if (back) Modifier.rotate(180f) else Modifier
 		)
 	}

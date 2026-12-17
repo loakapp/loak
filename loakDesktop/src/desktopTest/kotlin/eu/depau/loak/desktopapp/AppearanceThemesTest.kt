@@ -83,6 +83,48 @@ class AppearanceThemesTest {
 		assertEquals(default, primary(), "pressing a theme puts its own color style back")
 	}
 
+	@Test
+	fun epaperOverridesButDoesNotReplaceTheSavedTheme() = runComposeUiTest {
+		val settings = Settings().apply { clear() }
+		val preferences = PreferenceManager(settings).apply {
+			theme = Theme.Canopy
+			themeMode = ThemeMode.Dark
+		}
+		val primary = showAppearance(preferences)
+		waitForIdle()
+		val original = primary()
+		assertEquals(false, preferences.epaperMode)
+
+		onNodeWithText("On").performClick()
+		waitForIdle()
+		assertEquals(Color.Black, primary())
+		assertEquals(true, PreferenceManager(settings).epaperMode)
+		assertEquals(Theme.Canopy, preferences.theme)
+		assertEquals(ThemeMode.Dark, preferences.themeMode)
+
+		onNodeWithText("Auto").performClick()
+		waitForIdle()
+		assertEquals(original, primary())
+		assertEquals(false, PreferenceManager(settings).epaperMode)
+	}
+
+	@Test
+	fun aReaderCanOptOutAndReturnToAuto() = runComposeUiTest {
+		val settings = Settings().apply { clear() }
+		val preferences = PreferenceManager(settings, epaperDetected = true)
+		val primary = showAppearance(preferences)
+		waitForIdle()
+		assertEquals(Color.Black, primary())
+		onNodeWithText("Off").performClick()
+		waitForIdle()
+		assertNotEquals(Color.Black, primary())
+		assertEquals(false, PreferenceManager(settings, epaperDetected = true).epaperMode)
+		onNodeWithText("Auto").performClick()
+		waitForIdle()
+		assertEquals(Color.Black, primary())
+		assertEquals(true, PreferenceManager(settings, epaperDetected = true).epaperMode)
+	}
+
 	/** A phone shows three of the nine styles: the row follows the selected one. */
 	@Test
 	fun theSelectedStyleIsScrolledIntoView() = runDesktopComposeUiTest(width = 412, height = 900) {

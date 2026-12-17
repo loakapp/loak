@@ -50,7 +50,8 @@ fun NowPlayingArtworkPager(
 
 	LaunchedEffect(playerState.currentIndex) {
 		if (!isDragged && playerState.currentIndex != -1 && playerState.currentIndex != pagerState.currentPage) {
-			pagerState.animateScrollToPage(playerState.currentIndex)
+			if (preferenceManager.epaperMode) pagerState.scrollToPage(playerState.currentIndex)
+			else pagerState.animateScrollToPage(playerState.currentIndex)
 		}
 	}
 

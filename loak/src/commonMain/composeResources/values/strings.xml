@@ -169,6 +169,10 @@
 	<string name="option_palette_style">Color style</string>
 	<string name="option_explicit_playback_allowed">Allowed</string>
 	<string name="option_explicit_playback_skip">Skip explicit songs</string>
+	<string name="option_epaper_auto">Auto</string>
+	<string name="option_epaper">E-paper mode</string>
+	<string name="subtitle_epaper">Auto uses black on white, reduced motion and scroll arrows on known e-readers. Artwork keeps its colors.</string>
+	<string name="subtitle_epaper_android">Artwork keeps its colors. On BOOX, use Full Refresh in the system controls to clear ghosting.</string>
 	<string name="option_dynamic_theming">Color album and artist pages</string>
 	<string name="option_cover_art_action">Tapping the artwork</string>
 	<string name="option_cover_art_action_disabled">Does nothing</string>
@@ -430,6 +434,8 @@
 	<string name="action_open_settings">Open settings</string>
 	<string name="action_reset">Reset</string>
 	<string name="action_visit_site">Visit site</string>
+	<string name="action_scroll_backward">Scroll backward</string>
+	<string name="action_scroll_forward">Scroll forward</string>
 	<string name="action_scroll_down">Scroll down</string>
 	<string name="subtitle_rebuild_database">Wipes the local copy of your library and syncs it again</string>
 

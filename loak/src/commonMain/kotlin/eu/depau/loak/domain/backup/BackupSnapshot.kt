@@ -22,6 +22,7 @@ import eu.depau.loak.domain.models.settings.QuickPicksDecay
 import eu.depau.loak.domain.models.settings.ReplayGainMode
 import eu.depau.loak.domain.models.settings.StartupQueue
 import eu.depau.loak.domain.models.settings.StreamingQuality
+import eu.depau.loak.domain.models.settings.EpaperMode
 import eu.depau.loak.domain.models.settings.Theme
 import eu.depau.loak.domain.models.settings.ThemeMode
 import com.russhwolf.settings.Settings
@@ -439,6 +440,9 @@ internal val APP_SETTINGS: List<BackupSetting> = listOf(
 	enumSetting("bottomBarCollapseMode", BottomBarCollapseMode.entries, { it.bottomBarCollapseMode }, { p, v -> p.bottomBarCollapseMode = v }),
 	enumSetting("miniPlayerStyle", MiniPlayerStyle.entries, { it.miniPlayerStyle }, { p, v -> p.miniPlayerStyle = v }),
 	enumSetting("theme", Theme.entries, { it.theme }, { p, v -> p.theme = v }),
+	enumSetting(
+		"epaperPreference", EpaperMode.entries, { it.epaperPreference }, { p, v -> p.epaperPreference = v }
+	),
 	enumSetting("themeMode", ThemeMode.entries, { it.themeMode }, { p, v -> p.themeMode = v }),
 	textSetting(
 		"paletteStyle", { it.customPaletteStyle?.name.orEmpty() },

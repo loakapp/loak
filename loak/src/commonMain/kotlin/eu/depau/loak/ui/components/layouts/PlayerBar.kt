@@ -61,6 +61,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_next_song
@@ -152,9 +153,11 @@ fun PlayerBar(
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val imageLoader = koinInject<ImageLoader>()
-	val model = remember(song?.coverArtId) {
+	val epaper = preferenceManager.epaperMode
+	val model = remember(song?.coverArtId, epaper) {
 		ImageRequest.Builder(coilPlatformContext)
 			.data(song?.coverArtId?.let { CoverArtId(it) })
+			.apply { if (epaper) crossfade(false) }
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()

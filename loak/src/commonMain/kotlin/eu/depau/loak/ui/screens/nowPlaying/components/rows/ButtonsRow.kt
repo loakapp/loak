@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.rows
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -73,6 +74,7 @@ val LocalCompactTransport = compositionLocalOf { false }
 
 @Composable
 fun NowPlayingButtonsRow() {
+	val epaper = LocalEpaperMode.current
 	val compact = LocalCompactTransport.current
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsState()
@@ -90,7 +92,11 @@ fun NowPlayingButtonsRow() {
 		else -> Res.string.info_repeat_off
 	})
 
-	LaunchedEffect(isPressed) {
+	LaunchedEffect(isPressed, epaper) {
+		if (epaper) {
+			scale.snapTo(1f)
+			return@LaunchedEffect
+		}
 		if (!isPressed) {
 			if (scale.value != 1f) {
 				scale.animateTo(
@@ -164,7 +170,7 @@ fun NowPlayingButtonsRow() {
 			enabled = enabled,
 			interactionSource = interactionSource
 		) {
-			val painter = playPauseIconPainter(playerState.isPaused)
+			val painter = if (epaper) null else playPauseIconPainter(playerState.isPaused)
 			val description = stringResource(
 				if (playerState.isPaused)
 					Res.string.action_play

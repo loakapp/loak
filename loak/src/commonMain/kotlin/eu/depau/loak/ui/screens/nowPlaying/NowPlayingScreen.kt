@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -124,7 +125,8 @@ fun NowPlayingScreen() {
 		playerSheet.floating = layout == PlayerPaneLayout.Floating
 		val paneShown = layout == PlayerPaneLayout.Beside && playerSheet.paneOpen
 		// the room the side pane takes: the cover and controls widen as it slides out
-		val paneSpace by animateDpAsState(if (paneShown) paneWidth + 16.dp else 0.dp)
+		val paneTarget = if (paneShown) paneWidth + 16.dp else 0.dp
+		val paneSpace = if (LocalEpaperMode.current) paneTarget else animateDpAsState(paneTarget).value
 		// the toolbar is the player's title bar: on top when it has a sheet below (and on
 		// desktop, where it moves the window and holds its controls)
 		WindowChromeHost(paneOpen = paneSpace > 0.dp) {
@@ -169,8 +171,8 @@ fun NowPlayingScreen() {
 							) else Modifier
 						)
 					) {
-						if (preferenceManager.nowPlayingBackgroundStyle
-							== NowPlayingBackgroundStyle.Dynamic
+						if (!preferenceManager.epaperMode &&
+							preferenceManager.nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.Dynamic
 						) {
 							BlendBackground(
 								coverArtId = song?.coverArtId,
@@ -371,7 +373,7 @@ private fun PlayerWithSheet(
 			else ContinuousRoundedRectangle(topStart = 28.dp, topEnd = 28.dp),
 			// the same translucent surfaceContainer the side pane uses, so the Up next /
 			// Lyrics sheet and the wide-window pane read as the same surface
-			color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .72f)
+			color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalEpaperMode.current) 1f else .72f)
 		) {
 			Column {
 				// the floating sheet's handle moves only the sheet: down on the player itself
@@ -593,7 +595,7 @@ private fun NowPlayingSidePane(
 		shape = if (docked) ContinuousRoundedRectangle(topStart = 28.dp, bottomStart = 28.dp)
 		else ContinuousRoundedRectangle(28.dp),
 		// opaque enough that the queue's secondary text reads over a bright cover
-		color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .72f)
+		color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalEpaperMode.current) 1f else .72f)
 	) {
 		Column {
 			// the tab row is the title bar here: it moves the window and holds its controls.

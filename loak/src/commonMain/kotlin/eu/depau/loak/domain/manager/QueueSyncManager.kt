@@ -11,6 +11,7 @@ import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import io.ktor.http.parameters
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -129,8 +130,15 @@ class QueueSyncManager(
 		val endpoint = if (byIndex) "savePlayQueueByIndex.view" else "savePlayQueue.view"
 		val client = sessionManager.api.httpClient
 		// a long queue doesn't fit in a URL
-		if (FORM_POST in extensions) client.submitForm(endpoint, params)
+		val response = if (FORM_POST in extensions) client.submitForm(endpoint, params)
 		else client.get(endpoint) { params.forEach { key, values -> values.forEach { parameter(key, it) } } }
+		// a save that didn't land (a redirect not followed, a refusal) must not count as one
+		check(response.status.isSuccess()) { "$endpoint answered ${response.status}" }
+		val reply = json.parseToJsonElement(response.bodyAsText()).jsonObject["subsonic-response"]
+			?.jsonObject
+		check(reply?.get("status")?.jsonPrimitive?.content == "ok") {
+			"$endpoint failed: ${reply?.get("error")}"
+		}
 		lastActivityMs = Clock.System.now().toEpochMilliseconds()
 		pickedUpFrom.value = null
 	}

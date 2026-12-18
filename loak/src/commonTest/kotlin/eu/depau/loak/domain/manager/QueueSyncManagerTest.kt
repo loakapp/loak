@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -83,21 +84,30 @@ class QueueSyncManagerTest {
 	 * given a body answers an empty ok response, and given bodies are served under their exact
 	 * path suffix. `/getOpenSubsonicExtensions.view` advertises `formPost` only, so queue save
 	 * takes the form-POST path and fetch the classic `getPlayQueue`. GET/POST requests to
-	 * `.view` endpoints are captured in [getLog]/[postLog].
+	 * `.view` endpoints are captured in [getLog]/[postLog]. With [redirectPosts], a POST is first
+	 * answered with a 302 to the same endpoint under `/moved` (a reverse proxy moving the
+	 * server); POSTs answer [postBody].
 	 */
-	private fun fakeServer(vararg bodies: Pair<String, String>): FakeServer {
+	private fun fakeServer(
+		vararg bodies: Pair<String, String>,
+		redirectPosts: Boolean = false,
+		postBody: String = okJson,
+	): FakeServer {
 		val getLog = mutableListOf<String>()
 		val postLog = mutableListOf<Map<String, List<String>>>()
 		val handlers = bodies.toMap()
 		val engine = MockEngine { request ->
 			val path = request.url.encodedPath
 			when {
+				redirectPosts && request.method == HttpMethod.Post && !path.startsWith("/moved") ->
+					respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "/moved$path"))
+
 				path.endsWith(".view") && request.method == HttpMethod.Post -> {
 					val form = (request.body as? FormDataContent)?.formData?.entries()
 						?.associate { it.key to it.value }
 						.orEmpty()
 					postLog.add(form)
-					respond(okJson, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+					respond(postBody, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
 				}
 
 				path.endsWith("getOpenSubsonicExtensions.view") -> respond(
@@ -186,6 +196,47 @@ class QueueSyncManagerTest {
 		assertEquals(listOf("s2"), post["current"], "the current song is sent by id")
 		assertEquals(listOf("60000"), post["position"], "position is duration * progress")
 		assertNull(manager.pickedUpFrom.value, "saving drops the picked-up marker")
+	}
+
+	@Test
+	fun saveFollowsARedirectWithTheWholeForm() = runBlocking {
+		val fake = fakeServer(redirectPosts = true)
+		val prefs = PreferenceManager(settings())
+		val manager = manager(fake, prefs, song("s1"), song("s2"))
+		val state = PlayerUiState(
+			queue = listOf(song("s1").toDomainModel(), song("s2").toDomainModel()),
+			currentIndex = 0
+		)
+
+		manager.save(state)
+
+		assertEquals(
+			listOf("s1", "s2"),
+			fake.postLog.single()["id"],
+			"the redirect target gets the queue, not an empty save"
+		)
+	}
+
+	@Test
+	fun aRefusedSaveIsNotCountedAsSaved() = runBlocking {
+		val fake = fakeServer(
+			postBody = """{"subsonic-response":{"status":"failed","version":"1.16.1",""" +
+				""""error":{"code":10,"message":"missing parameter"}}}"""
+		)
+		val prefs = PreferenceManager(settings())
+		val manager = manager(fake, prefs, song("s1"))
+		manager.lastActivityMs = 10_000L
+		manager.markPickedUp(remote("Lo'ak (Other Phone)"))
+
+		assertFailsWith<IllegalStateException> {
+			manager.save(PlayerUiState(queue = listOf(song("s1").toDomainModel()), currentIndex = 0))
+		}
+		assertEquals(10_000L, manager.lastActivityMs, "a refused save is no activity")
+		assertEquals(
+			"Lo'ak (Other Phone)",
+			manager.pickedUpFrom.value?.changedBy,
+			"the queue still shows where it came from"
+		)
 	}
 
 	@Test

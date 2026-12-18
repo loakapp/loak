@@ -25,6 +25,7 @@ import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.CoroutineScope
@@ -108,6 +109,10 @@ class SessionManager(
 		engine = httpEngine,
 		clientConfig = {
 			fetchErrorsAsExceptions()
+			// a server URL that redirects (a reverse proxy moving the path to another host) must
+			// still take the queue save's form POST; Ktor re-sends it to the target, body and
+			// all, as it does every GET already
+			install(HttpRedirect) { checkHttpMethod = false }
 			// a proxy answering 5xx for a server that's down: fail as that, not as its error
 			// page that doesn't parse (LOAK-3M/3N)
 			HttpResponseValidator {

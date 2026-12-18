@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.common
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,7 +30,9 @@ fun Waveform(
 	isPlaying: Boolean
 ) {
 	val transition = rememberInfiniteTransition()
-	val limit by animateFloatAsState(if (isPlaying && !LocalCoveredByPlayer.current) 1f else .2f)
+	val epaper = LocalEpaperMode.current
+	val moving = isPlaying && !LocalCoveredByPlayer.current && !epaper
+	val limit by animateFloatAsState(if (moving) 1f else .2f)
 	Row(
 		modifier = modifier.height(18.dp),
 		horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -37,7 +40,14 @@ fun Waveform(
 	) {
 		repeat(5) { index ->
 			// paused bars rest at their floor: no endless animation asking for frames
-			val fraction = if (limit > .2f) transition.animateFloat(
+			val fraction = if (epaper && isPlaying) {
+				// A static equalizer still distinguishes the playing row from a paused one.
+				when (index) {
+					1, 3 -> .65f
+					2 -> 1f
+					else -> .35f
+				}
+			} else if (limit > .2f) transition.animateFloat(
 				initialValue = 0.2f,
 				targetValue = 1f,
 				animationSpec = infiniteRepeatable(
@@ -51,7 +61,7 @@ fun Waveform(
 			Box(
 				modifier = Modifier
 					.width(3.dp)
-					.fillMaxHeight(fraction.coerceAtMost(limit))
+					.fillMaxHeight(if (epaper) fraction else fraction.coerceAtMost(limit))
 					.background(MaterialTheme.colorScheme.onSurface, shape = CircleShape)
 			)
 		}

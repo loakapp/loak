@@ -1,5 +1,7 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
+import androidx.compose.foundation.border
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -89,7 +91,8 @@ import org.koin.compose.koinInject
 class PlayerSheetState(
 	private val scope: CoroutineScope,
 	private val backStack: NavBackStack<NavKey>,
-	paneOpen: MutableState<Boolean>
+	paneOpen: MutableState<Boolean>,
+	private val reduceMotion: () -> Boolean
 ) {
 	/** The side pane shows: the main window's queue pane state, so the two always agree. */
 	var paneOpen by paneOpen
@@ -232,6 +235,11 @@ class PlayerSheetState(
 
 	private fun runQueue(to: Float, velocityPx: Float) {
 		queueJob?.cancel()
+		// Keep direct drag feedback, but skip the spring after a release or button tap.
+		if (reduceMotion()) {
+			queue = to
+			return
+		}
 		queueJob = scope.launch {
 			animate(
 				initialValue = queue,
@@ -298,6 +306,7 @@ class PlayerSheetState(
 
 	/** Back lowers the sheet to its rest first, then closes the player. */
 	internal fun backProgress(progress: Float, fromRight: Boolean) {
+		if (reduceMotion()) return
 		if (scrub == 0f) backOnQueue = queue > restQueue
 		scrub = progress
 		if (!backOnQueue) squeeze = progress
@@ -315,11 +324,14 @@ class PlayerSheetState(
 		}
 		expand = fraction
 		scrub = 0f
-		scope.launch { animate(squeeze, 0f, animationSpec = tween(350)) { v, _ -> squeeze = v } }
+		if (!reduceMotion()) scope.launch {
+			animate(squeeze, 0f, animationSpec = tween(350)) { v, _ -> squeeze = v }
+		}
 		close()
 	}
 
 	internal fun backCancelled() {
+		if (reduceMotion()) return
 		scope.launch {
 			animate(scrub, 0f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) { v, _ ->
 				scrub = v
@@ -332,6 +344,10 @@ class PlayerSheetState(
 	private fun run(to: Float, velocityPx: Float) {
 		target = to
 		job?.cancel()
+		if (reduceMotion()) {
+			expand = to
+			return
+		}
 		job = scope.launch {
 			animate(
 				initialValue = expand,
@@ -451,6 +467,8 @@ fun PlayerLayer(state: PlayerSheetState) {
 						clip = true
 					}
 					.background(lerp(from, surface, seg(f, .05f, .5f)))
+					.then(if (LocalEpaperMode.current && fullW >= with(density) { 600.dp.toPx() })
+						Modifier.border(2.dp, Color.Black, RoundedCornerShape(corner)) else Modifier)
 					.draggable(
 						state = drag,
 						orientation = Orientation.Vertical,

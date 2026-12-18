@@ -20,7 +20,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -277,7 +277,7 @@ private fun IngredientPicker(viewModel: AlchemyViewModel, onDismissRequest: () -
 			)
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				IngredientKind.entries.forEach { k ->
-					FilterChip(
+					PaperAwareFilterChip(
 						selected = k == kind,
 						onClick = { viewModel.setKind(k) },
 						label = {
@@ -302,13 +302,13 @@ private fun IngredientPicker(viewModel: AlchemyViewModel, onDismissRequest: () -
 						supportingContent = item.detail?.let { { Text(it, maxLines = 1) } },
 						trailingContent = {
 							Row {
-								FilterChip(
+								PaperAwareFilterChip(
 									selected = current?.add == true,
 									onClick = { viewModel.put(item.copy(add = true)) },
 									label = { Text("+") }
 								)
 								Spacer(Modifier.size(4.dp))
-								FilterChip(
+								PaperAwareFilterChip(
 									selected = current?.add == false,
 									onClick = { viewModel.put(item.copy(add = false)) },
 									label = { Text("−") }

@@ -29,7 +29,7 @@ fun NowPlayingProgressBar() {
 	val playerState by player.uiState.collectAsState()
 	val enabled = playerState.currentSong != null
 	val waveHeight by animateDpAsState(
-		if (!playerState.isPaused)
+		if (!preferenceManager.epaperMode && !playerState.isPaused)
 			6.dp
 		else 0.dp
 	)

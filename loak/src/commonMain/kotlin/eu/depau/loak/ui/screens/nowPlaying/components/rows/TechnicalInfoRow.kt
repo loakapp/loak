@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.rows
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,8 @@ fun NowPlayingTechnicalInfoRow(
 	var showSheet by rememberSaveable { mutableStateOf(false) }
 
 	val style = MaterialTheme.typography.bodySmall
-	val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
+	val epaper = LocalEpaperMode.current
+	val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (epaper) 1f else .9f)
 
 	if (showSheet && song != null) {
 		AudioQualitySheet(
@@ -57,7 +59,7 @@ fun NowPlayingTechnicalInfoRow(
 		horizontalArrangement = Arrangement.Center
 	) {
 		Box(contentAlignment = Alignment.Center) {
-			Box(
+			if (!epaper) Box(
 				modifier = Modifier
 					.matchParentSize()
 					.clip(CircleShape)

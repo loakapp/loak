@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.common
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -97,7 +98,7 @@ private fun Marquee(
 	var overflows by remember { mutableStateOf(false) }
 	var scrolling by remember { mutableStateOf(false) }
 
-	val covered = LocalCoveredByPlayer.current
+	val covered = LocalCoveredByPlayer.current || LocalEpaperMode.current
 	LaunchedEffect(overflows, covered) {
 		if (covered || !overflows) return@LaunchedEffect
 

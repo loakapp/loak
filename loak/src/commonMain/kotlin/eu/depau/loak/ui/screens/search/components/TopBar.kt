@@ -1,11 +1,10 @@
 package eu.depau.loak.ui.screens.search.components
 
-import androidx.compose.foundation.background
+import eu.depau.loak.ui.theme.searchFieldStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
 import eu.depau.loak.di.LocalPlatformContext
 import eu.depau.loak.di.isExpanded
 import eu.depau.loak.generated.resources.action_search_library
@@ -67,6 +66,7 @@ fun SearchScreenTopBar(
 
 	// wide windows: the field is a filled pill, at most 720 dp wide
 	val expanded = LocalPlatformContext.current.isExpanded()
+	val fieldStyle = searchFieldStyle()
 	Row(
 		modifier = if (expanded) Modifier.height(72.dp).padding(end = 16.dp) else Modifier,
 		verticalAlignment = Alignment.CenterVertically
@@ -100,10 +100,11 @@ fun SearchScreenTopBar(
 						.widthIn(max = 720.dp)
 						.fillMaxWidth()
 						.height(56.dp)
-						.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+						.then(fieldStyle.applyTo(Modifier))
 						.padding(start = 20.dp, end = 8.dp)
 					else Modifier
 						.height(72.dp)
+						.then(fieldStyle.outlineCompact(Modifier, 10.dp))
 						.padding(start = if (nested) 0.dp else 18.dp)
 				)
 				.focusRequester(focusRequester),

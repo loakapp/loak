@@ -23,7 +23,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -169,7 +169,7 @@ fun DescribeMixScreen(prompt: String) {
 				FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					concepts.forEach { term ->
 						val more = steering[term]
-						FilterChip(
+						PaperAwareFilterChip(
 							selected = more != null,
 							onClick = {
 								// off -> more -> less -> off

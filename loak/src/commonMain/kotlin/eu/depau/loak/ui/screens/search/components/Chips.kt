@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +45,7 @@ fun SearchScreenChips(
 		categories.filter { it != SearchCategory.SOUND || soundAvailable }.forEach { category ->
 			if (category == SearchCategory.SOUND) VerticalDivider(Modifier.height(24.dp).align(Alignment.CenterVertically))
 			val isSelected = category == selectedCategory
-			FilterChip(
+			PaperAwareFilterChip(
 				modifier = Modifier
 					.animateContentSize(
 						if (isSelected)

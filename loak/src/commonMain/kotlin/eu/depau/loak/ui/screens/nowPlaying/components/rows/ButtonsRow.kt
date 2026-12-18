@@ -1,5 +1,8 @@
 package eu.depau.loak.ui.screens.nowPlaying.components.rows
 
+import eu.depau.loak.ui.theme.EpaperControlTokens
+import eu.depau.loak.ui.theme.PaperPlayerButton
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -73,6 +75,7 @@ val LocalCompactTransport = compositionLocalOf { false }
 
 @Composable
 fun NowPlayingButtonsRow() {
+	val epaper = LocalEpaperMode.current
 	val compact = LocalCompactTransport.current
 	val player = koinInject<MediaPlayerViewModel>()
 	val playerState by player.uiState.collectAsState()
@@ -80,6 +83,8 @@ fun NowPlayingButtonsRow() {
 	val isPressed by interactionSource.collectIsPressedAsState()
 	val scale = remember { Animatable(1f) }
 	val enabled = playerState.currentSong != null
+	val spinnerColor = if (epaper && !enabled) EpaperControlTokens.ink else MaterialTheme.colorScheme.onPrimary
+
 	val haptics = rememberHaptics()
 	// a cycle (off, all, one): the click can't tell which comes next, the state can
 	ToggleHaptic(on = playerState.repeatMode != 0, state = playerState.repeatMode)
@@ -90,7 +95,11 @@ fun NowPlayingButtonsRow() {
 		else -> Res.string.info_repeat_off
 	})
 
-	LaunchedEffect(isPressed) {
+	LaunchedEffect(isPressed, epaper) {
+		if (epaper) {
+			scale.snapTo(1f)
+			return@LaunchedEffect
+		}
 		if (!isPressed) {
 			if (scale.value != 1f) {
 				scale.animateTo(
@@ -115,7 +124,8 @@ fun NowPlayingButtonsRow() {
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
 		verticalAlignment = Alignment.CenterVertically
 	) {
-		if (!compact) IconButton(
+		if (!compact) PaperPlayerButton(
+			active = playerState.isShuffleEnabled,
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)
@@ -136,7 +146,7 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(24.dp)
 			)
 		}
-		IconButton(
+		PaperPlayerButton(
 			modifier = Modifier.weight(1f).aspectRatio(1f),
 			onClick = {
 				player.previous()
@@ -149,14 +159,15 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(32.dp)
 			)
 		}
-		IconButton(
+		PaperPlayerButton(
 			modifier = Modifier
 				.weight(1.3f)
 				.aspectRatio(1f)
 				.scale(scale.value)
 				.clip(CircleShape)
 				.indication(interactionSource, ripple(color = Color.Black)),
-			colors = IconButtonDefaults.filledIconButtonColors(),
+			active = true,
+			normalColors = IconButtonDefaults.filledIconButtonColors(),
 			onClick = {
 				haptics.toggle(playerState.isPaused)
 				player.togglePlay()
@@ -164,7 +175,7 @@ fun NowPlayingButtonsRow() {
 			enabled = enabled,
 			interactionSource = interactionSource
 		) {
-			val painter = playPauseIconPainter(playerState.isPaused)
+			val painter = if (epaper) null else playPauseIconPainter(playerState.isPaused)
 			val description = stringResource(
 				if (playerState.isPaused)
 					Res.string.action_play
@@ -175,8 +186,8 @@ fun NowPlayingButtonsRow() {
 				// song playing keeps being the user's to pause
 				if (playerState.isBuildingMix) CircularProgressIndicator(
 					Modifier.fillMaxSize(),
-					color = MaterialTheme.colorScheme.onPrimary,
-					trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .5f),
+					color = spinnerColor,
+					trackColor = spinnerColor.copy(alpha = .5f),
 					strokeWidth = 3.dp
 				)
 				AnimatedContent(playerState.isLoading) { isBuffering ->
@@ -199,14 +210,14 @@ fun NowPlayingButtonsRow() {
 					} else {
 						CircularProgressIndicator(
 							Modifier.size(40.dp),
-							color = MaterialTheme.colorScheme.onPrimary,
-							trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .5f),
+							color = spinnerColor,
+							trackColor = spinnerColor.copy(alpha = .5f),
 						)
 					}
 				}
 			}
 		}
-		IconButton(
+		PaperPlayerButton(
 			modifier = Modifier.weight(1f).aspectRatio(1f),
 			onClick = {
 				player.next()
@@ -219,7 +230,8 @@ fun NowPlayingButtonsRow() {
 				modifier = Modifier.size(32.dp)
 			)
 		}
-		if (!compact) IconButton(
+		if (!compact) PaperPlayerButton(
+			active = playerState.repeatMode != 0,
 			modifier = Modifier
 				.weight(1f)
 				.aspectRatio(1f)

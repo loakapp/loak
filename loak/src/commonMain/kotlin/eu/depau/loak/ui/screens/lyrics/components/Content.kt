@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,7 +106,8 @@ fun LyricsScreenContent(
 			browsing = false
 		}
 	}
-	val blur = preferenceManager.lyricsBlur
+	val epaper = preferenceManager.epaperMode
+	val blur = !epaper && preferenceManager.lyricsBlur
 	val edgeFade by animateFloatAsState(if (browsing && blur) 1f else 0f)
 
 	val lyricsAutoscroll = preferenceManager.lyricsAutoscroll
@@ -113,7 +115,7 @@ fun LyricsScreenContent(
 		&& isSynced
 		&& !browsing
 
-	LaunchedEffect(activeIndex, isSelecting, browsing) {
+	LaunchedEffect(activeIndex, isSelecting, browsing, epaper) {
 		if (!lyricsAutoscroll) return@LaunchedEffect
 
 		val layoutInfo = listState.layoutInfo
@@ -130,7 +132,8 @@ fun LyricsScreenContent(
 			if (abs(distance) > thresholdPx) {
 				autoscrolling = true
 				try {
-					listState.animateScrollBy(
+					if (epaper) listState.scrollBy(distance.toFloat())
+					else listState.animateScrollBy(
 						value = distance.toFloat(),
 						animationSpec = spring(
 							stiffness = Spring.StiffnessLow,
@@ -150,7 +153,8 @@ fun LyricsScreenContent(
 
 				autoscrolling = true
 				try {
-					listState.animateScrollToItem(
+					if (epaper) listState.scrollToItem(activeIndex, scrollOffset)
+					else listState.animateScrollToItem(
 						index = activeIndex,
 						scrollOffset = scrollOffset
 					)
@@ -217,7 +221,7 @@ fun LyricsScreenContent(
 			)
 			val lineScale by animateFloatAsState(
 				targetValue = when {
-					!isSynced -> 1f
+					epaper || !isSynced -> 1f
 					isEmphasised -> 1.05f
 					else -> 0.98f
 				},
@@ -229,7 +233,7 @@ fun LyricsScreenContent(
 			)
 			val lineOffsetY by animateDpAsState(
 				targetValue = when {
-					isActive || isSelecting || !isSynced -> 0.dp
+					epaper || isActive || isSelecting || !isSynced -> 0.dp
 					(index > activeIndex) -> 8.dp
 					else -> (-8).dp
 				},
@@ -245,6 +249,7 @@ fun LyricsScreenContent(
 
 			val highlight = if (isSelecting) isSelected else isActive
 			val progress = when {
+				epaper -> 0f // highlight the current line, not every passing word
 				isSelecting -> if (isSelected) 1f else 0f
 				!isSynced -> 1f
 				isActive -> line.words

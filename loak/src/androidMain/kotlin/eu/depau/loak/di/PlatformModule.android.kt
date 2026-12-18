@@ -1,6 +1,8 @@
 package eu.depau.loak.di
 
+import android.os.Build
 import androidx.media3.common.util.UnstableApi
+import eu.depau.loak.domain.models.settings.isEpaperReader
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import org.koin.android.ext.koin.androidApplication
@@ -28,6 +30,9 @@ import eu.depau.loak.shared.MediaPlayerViewModel
 @UnstableApi
 actual val platformModule = module {
 	single { UpdateCheckDefault(checkForUpdatesByDefault(androidApplication())) }
+	single {
+		EpaperDisplay(isEpaperReader(Build.MANUFACTURER, Build.BRAND, Build.MODEL, Build.DEVICE))
+	}
 	single { PlatformType.Android }
 	single<CacheDatabase> {
 		val dbPath = androidApplication()

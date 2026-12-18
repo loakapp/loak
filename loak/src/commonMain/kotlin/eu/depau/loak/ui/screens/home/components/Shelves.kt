@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -150,7 +150,7 @@ fun GenreChips(genres: List<String>, selected: String?, onSelect: (String?) -> U
 		contentPadding = PaddingValues(horizontal = 16.dp)
 	) {
 		items(genres, key = { it }) { genre ->
-			FilterChip(
+			PaperAwareFilterChip(
 				selected = genre == selected,
 				onClick = { onSelect(if (genre == selected) null else genre) },
 				label = { Text(genre) },
@@ -161,7 +161,7 @@ fun GenreChips(genres: List<String>, selected: String?, onSelect: (String?) -> U
 			)
 		}
 		item(key = "all genres") {
-			FilterChip(
+			PaperAwareFilterChip(
 				selected = false,
 				onClick = dropUnlessResumed { backStack.add(Screen.GenreList(true)) },
 				label = { Text(stringResource(Res.string.action_all_genres)) },

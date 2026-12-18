@@ -18,6 +18,7 @@ import eu.depau.loak.domain.manager.NetworkStatsManager
 import eu.depau.loak.domain.manager.PreferenceManager
 import eu.depau.loak.domain.manager.SessionManager
 import eu.depau.loak.domain.models.lyrics.LyricsConfig
+import eu.depau.loak.domain.models.settings.EpaperMode
 import eu.depau.loak.domain.models.settings.EqualiserConfig
 import eu.depau.loak.domain.models.settings.NavbarConfig
 import io.ktor.client.engine.mock.MockEngine
@@ -161,6 +162,7 @@ class BackupManagerTest {
 		source.prefs.navbarConfigText = Json.encodeToString(tabs)
 		source.prefs.lyricsConfigText = Json.encodeToString(lyrics)
 		source.prefs.pickPaletteStyle(PaletteStyle.Vibrant)
+		source.prefs.epaperPreference = EpaperMode.On
 		source.equaliser.setConfig(equaliser)
 
 		val snapshot = source.manager.snapshot(setOf(BackupPart.SETTINGS))
@@ -169,6 +171,7 @@ class BackupManagerTest {
 		assertEquals(tabs, Json.decodeFromString<NavbarConfig>(destination.prefs.navbarConfigText))
 		assertEquals(lyrics, Json.decodeFromString<LyricsConfig>(destination.prefs.lyricsConfigText))
 		assertEquals(PaletteStyle.Vibrant, destination.prefs.customPaletteStyle)
+		assertTrue(destination.prefs.epaperMode)
 		assertEquals(equaliser, destination.equaliser.config.value)
 	}
 

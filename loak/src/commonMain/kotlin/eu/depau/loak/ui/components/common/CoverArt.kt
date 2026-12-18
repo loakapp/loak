@@ -73,7 +73,9 @@ fun CoverArt(
 
 	val shape = shape ?: CoverArtShape
 
-	val model = remember(coverArtId, preferenceManager.customHeaders) {
+	val epaper = preferenceManager.epaperMode
+	val fade = if (epaper) 0 else crossfadeMs
+	val model = remember(coverArtId, preferenceManager.customHeaders, fade) {
 		// an image URL (art from outside the library, like Koito's) loads as it is, without the
 		// headers meant for the music server
 		val url = coverArtId?.takeIf { "://" in it }
@@ -84,14 +86,14 @@ fun CoverArt(
 			.data(url ?: coverArtId?.let { CoverArtId(it) })
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
-			.crossfade(crossfadeMs)
+			.crossfade(fade)
 			.httpHeaders(networkHeaders)
 			.build()
 	}
 
 	val commonModifier = modifier
 		.then(if (square) Modifier.aspectRatio(1f) else Modifier)
-		.shadow(shadowElevation, shape)
+		.shadow(if (epaper) 0.dp else shadowElevation, shape)
 		.clip(shape)
 		.background(MaterialTheme.colorScheme.surfaceContainer)
 		.then(

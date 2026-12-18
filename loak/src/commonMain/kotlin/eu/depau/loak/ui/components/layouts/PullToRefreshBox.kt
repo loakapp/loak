@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.components.layouts
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -71,11 +72,15 @@ fun <T : Any> refreshNavEntryDecorator() = NavEntryDecorator<T> { entry ->
 /** The screen's slot when its top bar shows a refresh button: it can refresh, with a mouse. */
 @Composable
 fun refreshButtonSlot(): RefreshSlot? =
-	LocalRefreshSlot.current?.takeIf { it.refresh != null && LocalMouseInUse.current }
+	LocalRefreshSlot.current?.takeIf { it.refresh != null && (LocalMouseInUse.current || LocalEpaperMode.current) }
 
 /** The refresh button's icon, turning while the screen refreshes. */
 @Composable
 fun RefreshIcon(slot: RefreshSlot) {
+	if (LocalEpaperMode.current) {
+		Icon(Icons.Outlined.Refresh, stringResource(Res.string.action_refresh))
+		return
+	}
 	val angle = remember { Animatable(0f) }
 	LaunchedEffect(slot.isRefreshing) {
 		if (slot.isRefreshing) {

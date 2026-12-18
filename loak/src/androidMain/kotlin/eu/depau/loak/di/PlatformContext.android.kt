@@ -26,7 +26,7 @@ actual fun rememberPlatformContext(): PlatformContext {
 	val activity = LocalActivity.current!!
 	val inDarkTheme = isSystemInDarkTheme()
 	val preferenceManager = koinInject<PreferenceManager>()
-	val isDark = remember(preferenceManager.themeMode, inDarkTheme) {
+	val isDark = !preferenceManager.epaperMode && remember(preferenceManager.themeMode, inDarkTheme) {
 		when (preferenceManager.themeMode) {
 			ThemeMode.System -> inDarkTheme
 			ThemeMode.Dark -> true

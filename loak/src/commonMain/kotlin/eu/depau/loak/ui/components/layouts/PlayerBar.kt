@@ -40,7 +40,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
+import eu.depau.loak.ui.theme.PaperPlayerToggleButton
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Surface
@@ -61,6 +62,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import eu.depau.loak.di.LocalNavStack
 import eu.depau.loak.generated.resources.Res
 import eu.depau.loak.generated.resources.action_next_song
@@ -152,9 +154,11 @@ fun PlayerBar(
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val imageLoader = koinInject<ImageLoader>()
-	val model = remember(song?.coverArtId) {
+	val epaper = preferenceManager.epaperMode
+	val model = remember(song?.coverArtId, epaper) {
 		ImageRequest.Builder(coilPlatformContext)
 			.data(song?.coverArtId?.let { CoverArtId(it) })
+			.apply { if (epaper) crossfade(false) }
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()
@@ -276,7 +280,7 @@ fun PlayerBar(
 							verticalAlignment = Alignment.CenterVertically,
 							horizontalArrangement = Arrangement.spacedBy(4.dp)
 						) {
-							IconToggleButton(
+							PaperPlayerToggleButton(
 								checked = playerState.isShuffleEnabled,
 								onCheckedChange = { haptics.toggle(it); player.toggleShuffle() },
 								enabled = interactive
@@ -286,7 +290,7 @@ fun PlayerBar(
 									stringResource(Res.string.action_shuffle)
 								)
 							}
-							IconButton(onClick = { player.previous() }, enabled = interactive) {
+							PaperPlayerButton(onClick = { player.previous() }, enabled = interactive) {
 								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song))
 							}
 							FilledIconButton(
@@ -299,10 +303,10 @@ fun PlayerBar(
 							) {
 								PlayPauseIcon(playerState)
 							}
-							IconButton(onClick = { player.next() }, enabled = interactive) {
+							PaperPlayerButton(onClick = { player.next() }, enabled = interactive) {
 								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song))
 							}
-							IconToggleButton(
+							PaperPlayerToggleButton(
 								checked = playerState.repeatMode != 0,
 								onCheckedChange = { player.toggleRepeat() },
 								enabled = interactive

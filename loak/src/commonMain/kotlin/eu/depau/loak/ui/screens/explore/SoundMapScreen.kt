@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -154,7 +154,7 @@ fun SoundMapScreen() {
 				horizontalArrangement = Arrangement.spacedBy(8.dp)
 			) {
 				items(styles, key = { it.key }) { style ->
-					FilterChip(
+					PaperAwareFilterChip(
 						selected = highlighted == style,
 						onClick = { highlighted = if (highlighted == style) null else style },
 						label = { Text(style.label) },

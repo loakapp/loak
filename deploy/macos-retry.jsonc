@@ -1,0 +1,23 @@
+// Standalone Worker, not managed by deploy.yml. Create the loak-macos-retry queue before deploy.
+// Install a private GitHub App on loakapp/loak only, with Actions: write, Checks: read, and
+// Workflow run events. Set its webhook URL to the deployed workers.dev URL plus /github.
+// Worker secrets: GITHUB_WEBHOOK_SECRET (same as the App), GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY
+// (unencrypted PKCS#8 PEM: convert the downloaded App key with openssl pkcs8 -topk8 -nocrypt).
+{
+	"$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+	"name": "loak-macos-retry",
+	"compatibility_date": "2026-12-19",
+	"main": "macos-retry.mjs",
+	"workers_dev": true,
+	"preview_urls": false,
+	"queues": {
+		"producers": [{ "binding": "RETRIES", "queue": "loak-macos-retry" }],
+		"consumers": [{
+			"queue": "loak-macos-retry",
+			"max_batch_size": 1,
+			"max_concurrency": 1,
+			"max_retries": 3,
+			"retry_delay": 60
+		}]
+	}
+}

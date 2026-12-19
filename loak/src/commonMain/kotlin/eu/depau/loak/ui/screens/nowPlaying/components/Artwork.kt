@@ -1,5 +1,6 @@
 package eu.depau.loak.ui.screens.nowPlaying.components
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -36,10 +37,10 @@ fun NowPlayingArtwork(
 
 	val isRadio = song.id.startsWith("radio_")
 
+	val epaper = LocalEpaperMode.current
 	// proportional, so a thumbnail-sized cover keeps its art
-	val padding by animateFloatAsState(
-		targetValue = if (playerState.isPaused || playerState.currentSong?.id != song.id) .12f else .04f
-	)
+	val target = if (playerState.isPaused || playerState.currentSong?.id != song.id) .12f else .04f
+	val padding = if (epaper) target else animateFloatAsState(target).value
 	BoxWithConstraints(
 		contentAlignment = Alignment.Center,
 		modifier = modifier

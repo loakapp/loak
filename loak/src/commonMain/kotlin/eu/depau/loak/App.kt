@@ -386,7 +386,9 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 	val feedback = rememberFeedbackController()
 	val actions = AppActions(backStack, backInput, forwardHistory, mediaPlayer, inApp, feedback)
 	val playerScope = rememberCoroutineScope()
-	val playerSheet = remember(backStack) { PlayerSheetState(playerScope, backStack, queuePaneOpen) }
+	val playerSheet = remember(backStack) {
+		PlayerSheetState(playerScope, backStack, queuePaneOpen) { preferenceManager.epaperMode }
+	}
 	val appCovered = remember(playerSheet) { derivedStateOf { playerSheet.coversApp } }
 	platform(actions)
 	var mouseInUse by remember {
@@ -600,7 +602,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 								entryProvider = entryProvider(backStack),
 								sharedTransitionScope = this@SharedTransitionLayout,
 								transitionSpec = {
-									if (platformContext.platformType == PlatformType.Web) {
+									if (preferenceManager.epaperMode || platformContext.platformType == PlatformType.Web) {
 										// ponytail: instant transitions on web avoid LookaheadPass crashes & stuck layout
 										ContentTransform(EnterTransition.None, ExitTransition.None)
 									} else {
@@ -612,7 +614,7 @@ fun App(platform: @Composable (AppActions) -> Unit = {}) {
 									}
 								},
 								popTransitionSpec = {
-									if (platformContext.platformType == PlatformType.Web) {
+									if (preferenceManager.epaperMode || platformContext.platformType == PlatformType.Web) {
 										// ponytail: instant transitions on web avoid LookaheadPass crashes & stuck layout
 										ContentTransform(EnterTransition.None, ExitTransition.None)
 									} else {

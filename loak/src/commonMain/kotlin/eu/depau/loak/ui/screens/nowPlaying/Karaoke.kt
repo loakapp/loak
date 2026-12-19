@@ -1,7 +1,10 @@
 package eu.depau.loak.ui.screens.nowPlaying
 
 import eu.depau.loak.ui.util.escapeToDismiss
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -25,6 +28,8 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import eu.depau.loak.ui.theme.PaperPlayerButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,10 +86,12 @@ import eu.depau.loak.ui.components.common.PlayPauseIcon
  */
 @Composable
 fun Karaoke(state: PlayerSheetState) {
+	val epaper = LocalEpaperMode.current
+	val ink = if (epaper) Color.Black else Color.White
 	AnimatedVisibility(
 		visible = state.karaoke,
-		enter = fadeIn() + scaleIn(initialScale = .92f),
-		exit = fadeOut() + scaleOut(targetScale = .92f)
+		enter = if (epaper) EnterTransition.None else fadeIn() + scaleIn(initialScale = .92f),
+		exit = if (epaper) ExitTransition.None else fadeOut() + scaleOut(targetScale = .92f)
 	) {
 		val player = koinInject<MediaPlayerViewModel>()
 		val playerState by player.uiState.collectAsStateWithLifecycle()
@@ -112,7 +119,7 @@ fun Karaoke(state: PlayerSheetState) {
 				.fillMaxSize()
 				// going full screen (desktop) can drop the app's keyboard focus: take it here
 				.escapeToDismiss { state.karaoke = false }
-				.background(Color.Black)
+				.background(if (epaper) Color.White else Color.Black)
 				// the cursor goes with the controls, over everything
 				.hiddenCursor(!controls)
 				// any tap or mouse move shows the controls (a tap on a line also seeks to it);
@@ -130,8 +137,10 @@ fun Karaoke(state: PlayerSheetState) {
 					}
 				}
 		) {
-			BlendBackground(coverArtId = song?.coverArtId, isPaused = playerState.isPaused)
-			Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .35f)))
+			if (!epaper) {
+				BlendBackground(coverArtId = song?.coverArtId, isPaused = playerState.isPaused)
+				Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .35f)))
+			}
 			// as large as the window allows: about a seventh of the height, or 11 lines' width
 			val wide = maxWidth >= 600.dp
 			val size = minOf(maxWidth.value / 11f, maxHeight.value / 7f).coerceIn(20f, 64f).sp
@@ -152,15 +161,20 @@ fun Karaoke(state: PlayerSheetState) {
 
 			AnimatedVisibility(
 				visible = controls,
-				enter = fadeIn(),
-				exit = fadeOut(),
+				enter = if (epaper) EnterTransition.None else fadeIn(),
+				exit = if (epaper) ExitTransition.None else fadeOut(),
 				modifier = Modifier.fillMaxSize()
 			) {
 				Box(Modifier.fillMaxSize()) {
 					Row(
 						Modifier
 							.fillMaxWidth()
-							.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .6f), Color.Transparent)))
+							.then(
+								if (epaper) Modifier.background(Color.White)
+								else Modifier.background(Brush.verticalGradient(
+									listOf(Color.Black.copy(alpha = .6f), Color.Transparent)
+								))
+							)
 							.windowInsetsPadding(WindowInsets.safeDrawing)
 							.padding(horizontal = 12.dp, vertical = 8.dp),
 						verticalAlignment = Alignment.CenterVertically,
@@ -168,20 +182,26 @@ fun Karaoke(state: PlayerSheetState) {
 					) {
 						FilledIconButton(
 							onClick = { state.karaoke = false },
-							colors = IconButtonDefaults.filledTonalIconButtonColors()
+							colors = if (LocalEpaperMode.current) IconButtonDefaults.filledIconButtonColors()
+							else IconButtonDefaults.filledTonalIconButtonColors()
 						) {
 							Icon(Icons.Outlined.FullscreenExit, stringResource(Res.string.action_exit_karaoke))
 						}
 						Column(Modifier.weight(1f)) {
-							Text(song?.title ?: "", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-							Text(song?.artistName ?: "", color = Color.White.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+							Text(song?.title ?: "", color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+							Text(song?.artistName ?: "", color = ink.copy(alpha = if (epaper) 1f else .75f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
 						}
 					}
 					Column(
 						Modifier
 							.align(Alignment.BottomCenter)
 							.fillMaxWidth()
-							.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .65f))))
+							.then(
+								if (epaper) Modifier.background(Color.White)
+								else Modifier.background(Brush.verticalGradient(
+									listOf(Color.Transparent, Color.Black.copy(alpha = .65f))
+								))
+							)
 							.windowInsetsPadding(WindowInsets.safeDrawing)
 							.padding(horizontal = 16.dp, vertical = 12.dp),
 						horizontalAlignment = Alignment.CenterHorizontally
@@ -192,14 +212,14 @@ fun Karaoke(state: PlayerSheetState) {
 							verticalAlignment = Alignment.CenterVertically,
 							horizontalArrangement = Arrangement.spacedBy(24.dp)
 						) {
-							IconButton(onClick = player::previous) {
-								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song), tint = Color.White)
+							PaperPlayerButton(onClick = player::previous) {
+								Icon(Icons.Filled.SkipPrevious, stringResource(Res.string.action_previous_song), tint = ink)
 							}
 							FilledIconButton(onClick = player::togglePlay) {
 								PlayPauseIcon(playerState)
 							}
-							IconButton(onClick = player::next) {
-								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song), tint = Color.White)
+							PaperPlayerButton(onClick = player::next) {
+								Icon(Icons.Filled.SkipNext, stringResource(Res.string.action_next_song), tint = ink)
 							}
 						}
 					}

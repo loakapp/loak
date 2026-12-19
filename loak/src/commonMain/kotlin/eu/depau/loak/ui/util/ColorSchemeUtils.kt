@@ -2,6 +2,8 @@ package eu.depau.loak.ui.util
 
 import eu.depau.loak.di.COVER_ART_SMALL
 import eu.depau.loak.di.CoverArtId
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import eu.depau.loak.ui.theme.epaperColors
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ fun rememberColorSchemeFromCoverArt(
 	style: PaletteStyle = PaletteStyle.Content,
 	specVersion: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021
 ): ColorScheme {
+	if (LocalEpaperMode.current) return epaperColors
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val loader = koinInject<ImageLoader>()
 	val model = remember(coverArtId) {

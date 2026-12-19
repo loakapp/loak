@@ -27,7 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import eu.depau.loak.ui.theme.PaperAwareFilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -464,7 +464,7 @@ private fun MadeForYouHeader(
 			Icon(Icons.Filled.Play, null, Modifier.size(ButtonDefaults.IconSize))
 			Text(stringResource(Res.string.action_preview_all), Modifier.padding(start = ButtonDefaults.IconSpacing))
 		}
-		FilterChip(
+		PaperAwareFilterChip(
 			selected = hideOwned,
 			onClick = { onHideOwned(!hideOwned) },
 			label = { Text(stringResource(Res.string.action_hide_songs_i_have)) }

@@ -1,5 +1,9 @@
 package eu.depau.loak.ui.components.sheets
 
+import eu.depau.loak.ui.theme.LocalEpaperMode
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -76,7 +80,9 @@ fun ModalBottomSheet(
 	if (menuOnWideWindows && LocalPlatformContext.current.isExpanded()) {
 		// right-click menus: Esc closes them like the sheets
 		val escape = Modifier.escapeToDismiss { (onBack ?: onDismissRequest)() }
-		val menuShape = ContinuousRoundedRectangle(16.dp)
+		val paper = LocalEpaperMode.current
+		val menuShape = if (paper) RectangleShape else ContinuousRoundedRectangle(16.dp)
+		val menuBorder = if (paper) BorderStroke(1.dp, Color.Black) else null
 		// the sheets scroll their own content; the menu has to give them a bounded height
 		val bounded = Modifier.width(340.dp).heightIn(max = 560.dp)
 		// opened by a right click: at the pointer, like any desktop context menu
@@ -90,6 +96,7 @@ fun ModalBottomSheet(
 			) {
 				Surface(
 					shape = menuShape,
+					border = menuBorder,
 					color = containerColor,
 					tonalElevation = MenuDefaults.TonalElevation,
 					shadowElevation = MenuDefaults.ShadowElevation
@@ -104,6 +111,7 @@ fun ModalBottomSheet(
 				onDismissRequest = onDismissRequest,
 				modifier = escape,
 				shape = menuShape,
+				border = menuBorder,
 				containerColor = containerColor
 			) {
 				SubPageBack(onBack)
@@ -114,7 +122,9 @@ fun ModalBottomSheet(
 	}
 	androidx.compose.material3.ModalBottomSheet(
 		onDismissRequest = onDismissRequest,
-		modifier = modifier.semantics {
+		modifier = modifier.then(
+			if (menuOnWideWindows && LocalEpaperMode.current) Modifier.border(1.dp, Color.Black, shape) else Modifier
+		).semantics {
 			sheetTitle?.let { sheetTitle ->
 				paneTitle = sheetTitle
 			}

@@ -149,9 +149,14 @@ jobs:
       - name: Build with Gradle (debug)
         id: build_debug
         if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           ./gradlew :loakApp:assembleDebug --stacktrace
-          mv loakApp/build/outputs/apk/**/*.apk ./
+          for apk in loakApp/build/outputs/apk/**/*.apk; do
+            name="$(basename "$apk" .apk)"
+            mv "$apk" "./$name-${PR_HEAD_SHA:0:8}.apk"
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
@@ -393,6 +398,14 @@ jobs:
             -Dorg.gradle.jvmargs=-Xmx2g \
             -Ploak.uiTestBuildType=minified \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Upload E-paper UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: loak-ui-epaper-android
+          path: loakApp/build/**/epaper-*.png
+          if-no-files-found: ignore
 
       - name: Upload failures
         if: failure()

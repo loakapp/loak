@@ -16,6 +16,7 @@ import eu.depau.loak.generated.resources.title_library
 import eu.depau.loak.icons.outlined.LibraryMusic
 import eu.depau.loak.icons.filled.LibraryMusic
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
+import eu.depau.loak.ui.theme.LocalEpaperMode
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -198,6 +202,9 @@ fun BottomBar(
 			val selected = item.isSelected(current)
 
 			NavigationBarItem(
+				colors = if (LocalEpaperMode.current) NavigationBarItemDefaults.colors(
+					selectedIconColor = Color.White, indicatorColor = Color.Black
+				) else NavigationBarItemDefaults.colors(),
 				selected = selected,
 				enabled = enabled,
 				onClick = dropUnlessResumed {
@@ -323,6 +330,8 @@ fun AppNavigationRail(modifier: Modifier = Modifier) {
 		(tabs.map { it.id.navItem() } + NavItem.LIBRARY).forEach { item ->
 			val selected = item.isSelected(current)
 			NavigationRailItem(
+				modifier = paperRailSelection(selected),
+				colors = paperRailColors(),
 				selected = selected,
 				onClick = dropUnlessResumed { onTabSelected(item.destination) },
 				icon = { Icon(if (selected) item.icon else item.iconUnselected, null) },
@@ -333,6 +342,8 @@ fun AppNavigationRail(modifier: Modifier = Modifier) {
 		// Settings sits at the bottom and behaves like a tab
 		val inSettings = backStack.firstOrNull() is Screen.Settings
 		NavigationRailItem(
+			modifier = paperRailSelection(inSettings),
+			colors = paperRailColors(),
 			selected = inSettings,
 			onClick = dropUnlessResumed { onTabSelected(Screen.Settings.Root) },
 			icon = { Icon(Icons.Outlined.Settings, null) },
@@ -341,3 +352,14 @@ fun AppNavigationRail(modifier: Modifier = Modifier) {
 		Spacer(Modifier.height(16.dp))
 	}
 }
+
+@Composable
+private fun paperRailSelection(selected: Boolean): Modifier =
+	if (LocalEpaperMode.current && selected) Modifier.background(Color.Black) else Modifier
+
+@Composable
+private fun paperRailColors() = if (LocalEpaperMode.current) NavigationRailItemDefaults.colors(
+	selectedIconColor = Color.White,
+	selectedTextColor = Color.White,
+	indicatorColor = Color.Transparent
+) else NavigationRailItemDefaults.colors()
